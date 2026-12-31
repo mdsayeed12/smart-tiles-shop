@@ -36,10 +36,13 @@ button.alt{background:#fff;color:#0f5c5c}
 <section id="home" hidden>
   <h2 id="hello"></h2>
   <p id="state"></p>
-  <div id="upload">
+  <button id="verify">ভেরিফাই করুন</button>
+  <div id="upload" hidden>
     <label>ট্রেড লাইসেন্স (ছবি বা PDF, ৫ MB পর্যন্ত)<input id="file" type="file" accept="image/jpeg,image/png,application/pdf"></label>
     <button id="send">আপলোড করুন</button>
   </div>
+  <h3>টাইলস</h3>
+  <ul id="list"></ul>
   <button class="alt" id="out">লগআউট</button>
 </section>
 </main>
@@ -94,9 +97,19 @@ async function show() {
   $('home').hidden = false;
   $('hello').textContent = 'স্বাগতম, ' + p.full_name;
   $('state').textContent = p.status === 'approved' ? 'আপনার অ্যাকাউন্ট অনুমোদিত।'
-    : p.status === 'rejected' ? 'আপনার আবেদন বাতিল হয়েছে।' : 'অনুমোদনের অপেক্ষায় আছে।';
-  $('upload').hidden = p.status === 'approved';
+    : p.status === 'rejected' ? 'আপনার আবেদন বাতিল হয়েছে।' : 'অর্ডার করতে বা টাইলস বিক্রি করতে ভেরিফাই করুন।';
+  $('verify').hidden = p.status === 'approved';
+  $('upload').hidden = true;
+  const t = await db.from('products').select().order('created_at', { ascending: false });
+  if (t.error) return say(t.error.message);
+  $('list').replaceChildren(...(t.data.length ? t.data.map(x => x.title + ' — ' + x.price + ' টাকা') : ['এখনো কোনো টাইলস যোগ হয়নি।']).map(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
 }
+
+$('verify').onclick = () => { $('upload').hidden = false; };
 
 $('send').onclick = async () => {
   const f = $('file').files[0];
@@ -105,7 +118,7 @@ $('send').onclick = async () => {
   const { data: { user } } = await db.auth.getUser();
   const path = user.id + '/' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
   const { error } = await db.storage.from('licenses').upload(path, f);
-  say(error ? error.message : 'লাইসেন্স জমা হয়েছে।');
+  say(error ? error.message : 'লাইসেন্স জমা হয়েছে। অনুমোদনের অপেক্ষা করুন।');
 };
 
 $('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
