@@ -1156,15 +1156,24 @@ view.querySelectorAll('ul').forEach(u => watch.observe(u, { childList: true }));
 #cusPic{position:relative;flex:none;width:92px;height:92px;border-radius:50%;border:4px solid #8b5cf6;background:#ede9fe center/cover;display:grid;place-items:center;font-size:34px;font-weight:700;color:#4c1dd9}
 #cusPic input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 #cusPic:focus-within{outline:3px solid #f5b301}
-#cusPic::after{content:"✏️";position:absolute;right:-4px;bottom:0;background:#4c1dd9;border-radius:50%;padding:3px 6px;font-size:14px}
+#cusPic::after{content:"";position:absolute;right:-4px;bottom:0;width:30px;height:30px;border:2px solid #fff;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd76a' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 100-7'/%3E%3C/svg%3E") center/18px no-repeat,#2a1470}
 #cusTop h2{margin:0;font-size:21px}#cusTop b{display:inline-block;background:#4c1dd9;color:#fff;border-radius:20px;padding:2px 12px;font-size:13px}#cusTop p{margin:4px 0 0;font-size:14px}
-.cus{display:block;width:100%;box-sizing:border-box;margin:10px 0;background:#fff;color:#17113a;border:1px solid #e4defa;border-radius:18px;box-shadow:0 4px 12px #2a0b8f0f;text-align:left}
-.cus>summary,button.cus{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;list-style:none;font-size:16px;font-weight:700}
-.cus>summary::-webkit-details-marker{display:none}
-.cus i{font-style:normal;font-size:28px}.cus small{display:block;font-weight:400;color:#5b5675}
-.cus>summary::after,button.cus::after{content:"›";margin-left:auto;font-size:28px;color:#2a0b8f}
-.cus[open]>summary::after{rotate:90deg}
-.cus>div{padding:0 16px 14px}.cus input:not([type=checkbox]),.cus textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border:1px solid #d9d2f5;border-radius:12px;font:inherit}
+.cus{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;background:#fff;color:#17113a;border:1px solid #ece8fb;border-radius:20px;box-shadow:0 1px 2px #17113a0a,0 8px 24px #2a0b8f0d;text-align:left;font-size:16px;font-weight:700;cursor:pointer}
+button.cus:active{transform:scale(.98);background:#faf9ff}
+.cus i{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#2a1470,#4c1dd9);color:#ffd76a;box-shadow:inset 0 1px 0 #ffffff40,0 6px 14px #4c1dd933}
+.cus i svg,.ic svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cus i svg{width:26px;height:26px}
+.cus>span{flex:1;min-width:0}.cus small{display:block;font-weight:400;font-size:13px;color:#6b6884}
+.cus::after{content:"";flex:none;width:8px;height:8px;margin-right:6px;border:solid #a59fc4;border-width:2px 2px 0 0;rotate:45deg}
+.ic svg{width:15px;height:15px;vertical-align:-2px;margin-right:6px;color:#4c1dd9}
+.pg{display:none}.pg.on{display:block}
+[data-view=profile].sub>:not(.pg.on){display:none!important}
+.pgHead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.pgHead h2{margin:0;font-size:20px;color:#17113a}
+.pgHead button{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;background:#fff;color:#17113a;border:1px solid #ece8fb;border-radius:14px;box-shadow:0 4px 12px #2a0b8f12}
+.pgHead svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pgBody{background:#fff;border:1px solid #ece8fb;border-radius:20px;padding:16px;box-shadow:0 8px 24px #2a0b8f0d}
+.pgBody form#edit,.pgBody form#pay{padding:0;box-shadow:none;margin:0}.pgBody #edit h3{display:none}
+.pgBody input:not([type=checkbox]),.pgBody textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border:1px solid #d9d2f5;border-radius:12px;font:inherit}
 [data-view=profile] #out{width:100%;margin-top:10px;padding:16px;border-radius:24px;background:#ffe4ec;color:#e11d60;border:1px solid #f9a8c4;font-weight:700;font-size:17px}
 .heart{width:auto;float:right;background:#fff;color:#e11d60;border:1px solid #f9a8c4;border-radius:30px;padding:6px 12px}
 </style>
@@ -1176,8 +1185,38 @@ const mk = (tag, props, ...kids) => { const e = Object.assign(document.createEle
 let uid = '';
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('sts:' + uid + ':' + k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem('sts:' + uid + ':' + k, JSON.stringify(v)); return true; } catch { say('এই ফোনে সংরক্ষণ করা গেল না।'); return false; } };
-const head = (icon, title, sub) => [mk('i', { textContent: icon }), mk('span', {}, title, mk('small', { textContent: sub }))];
-const row = (icon, title, sub, ...kids) => { const body = mk('div', {}, ...kids); const d = mk('details', { className: 'cus' }, mk('summary', {}, ...head(icon, title, sub)), body); d.body = body; return d; };
+const ICON = {
+  bag: 'M5 8h14l-1 12H6zM9 10V7a3 3 0 016 0v3',
+  user: 'M12 4a4 4 0 100 8 4 4 0 100-8M4 20c1-6 15-6 16 0',
+  heart: 'M12 20S4 15 4 9.5C4 5 10 4 12 8c2-4 8-3 8 1.5C20 15 12 20 12 20z',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  pin: 'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 8a2.5 2.5 0 100 5 2.5 2.5 0 100-5',
+  help: 'M4 14v-2a8 8 0 0116 0v2M4 13h3v6H4zM17 13h3v6h-3zM19 19c0 2-3 2-6 2',
+  bell: 'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',
+  shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4c0 1-1 2-2 2C10 20 4 14 3 6c0-1 1-2 2-2z',
+  back: 'M15 5l-7 7 7 7'
+};
+const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[name]}"/></svg>`;
+const head = (icon, title, sub) => [mk('i', { innerHTML: svg(icon) }), mk('span', {}, title, mk('small', { textContent: sub }))];
+const pages = [];
+const closePage = () => { view.classList.remove('sub'); pages.forEach(p => p.classList.remove('on')); };
+const push = () => { try { history.pushState({ sts: 1 }, ''); } catch {} };
+const row = (icon, title, sub, ...kids) => {
+  const back = mk('button', { type: 'button', ariaLabel: 'ফিরে যান', innerHTML: svg('back'), onclick: () => history.state?.sts ? history.back() : closePage() });
+  const page = mk('div', { className: 'pg' }, mk('div', { className: 'pgHead' }, back, mk('h2', { textContent: title })), mk('div', { className: 'pgBody' }, ...kids));
+  pages.push(page);
+  const b = mk('button', { type: 'button', className: 'cus' }, ...head(icon, title, sub));
+  b.page = page;
+  b.open = () => { closePage(); say(''); view.classList.add('sub'); page.classList.add('on'); push(); scrollTo(0, 0); b.onOpen?.(); };
+  b.onclick = b.open;
+  return b;
+};
+addEventListener('popstate', () => {
+  if (view.classList.contains('sub')) closePage();
+  else if (!document.querySelector('[data-view=orders]').hidden) tab('profile');
+});
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', closePage));
 
 const file = mk('input', { type: 'file', accept: 'image/*', ariaLabel: 'ছবি বদলান' });
 const letter = mk('span', {}), pic = mk('div', { id: 'cusPic' }, letter, file);
@@ -1189,18 +1228,21 @@ const address = mk('textarea', { rows: 3, placeholder: 'বাড়ি, রা�
 const keep = mk('button', { type: 'button', textContent: 'ঠিকানা সংরক্ষণ করুন', onclick: () => { if (save('address', address.value.trim())) say('ঠিকানা এই ফোনে সংরক্ষণ হয়েছে।'); } });
 const help = mk('div', {});
 const notice = mk('input', { type: 'checkbox', onchange: () => { save('notice', notice.checked); $('notices').hidden = !notice.checked; } });
-const wallet = row('💳', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও পেমেন্ট নম্বর', money, $('pay'));
-const support = row('🎧', 'সহায়তা', 'যোগাযোগ করুন', help);
-const wish = row('❤️', 'পছন্দের তালিকা', 'আপনার পছন্দের টাইলস', wishBox);
+const wallet = row('card', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও পেমেন্ট নম্বর', money, $('pay'));
+const support = row('help', 'সহায়তা', 'যোগাযোগ করুন', help);
+const wish = row('heart', 'পছন্দের তালিকা', 'আপনার পছন্দের টাইলস', wishBox);
+const privacy = row('shield', 'গোপনীয়তা ও নিরাপত্তা', 'পাসওয়ার্ড বদলান', $('newpass'), $('setpass'));
 view.prepend(top, $('state'), $('verify'), $('upload'),
-  mk('button', { type: 'button', className: 'cus', onclick: () => tab('orders') }, ...head('🛍️', 'আমার অর্ডার', 'অর্ডার দেখুন ও অবস্থা জানুন')),
-  row('👤', 'আমার প্রোফাইল', 'নাম, ফোন, দোকান ও জেলা', $('edit')),
+  mk('button', { type: 'button', className: 'cus', onclick: () => { push(); tab('orders'); } }, ...head('bag', 'আমার অর্ডার', 'অর্ডার দেখুন ও অবস্থা জানুন')),
+  row('user', 'আমার প্রোফাইল', 'নাম, ফোন, দোকান ও জেলা', $('edit')),
   wish, wallet,
-  row('📍', 'আমার ঠিকানা', 'অর্ডারের সময় এই ঠিকানা বসে যাবে', address, keep),
+  row('pin', 'আমার ঠিকানা', 'অর্ডারের সময় এই ঠিকানা বসে যাবে', address, keep),
   support,
-  row('🔔', 'নোটিফিকেশন সেটিংস', 'নোটিশ দেখা নিয়ন্ত্রণ', mk('label', {}, notice, ' হোম পেজে নোটিশ দেখাও')),
-  row('🛡️', 'গোপনীয়তা ও নিরাপত্তা', 'পাসওয়ার্ড বদলান', $('newpass'), $('setpass')),
+  row('bell', 'নোটিফিকেশন সেটিংস', 'নোটিশ দেখা নিয়ন্ত্রণ', mk('label', {}, notice, ' হোম পেজে নোটিশ দেখাও')),
+  privacy,
   $('out'));
+view.append(...pages);
+db.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { privacy.open(); say('নিচে নতুন পাসওয়ার্ড দিন।'); }, 1100); });
 
 function drawWish() {
   const list = load('wish', []);
@@ -1225,14 +1267,14 @@ function hearts() {
 }
 new MutationObserver(hearts).observe($('list'), { childList: true });
 
-wallet.addEventListener('toggle', async () => {
-  if (!wallet.open || !uid) return;
+wallet.onOpen = async () => {
+  if (!uid) return;
   const r = await db.from('offers').select('*, products(title)').eq('buyer_id', uid).eq('status', 'accepted').order('created_at', { ascending: false });
   if (r.error) return money.replaceChildren('তথ্য আনা যায়নি। আবার খুলুন।');
   money.replaceChildren(mk('p', { textContent: 'নিশ্চিত অর্ডারের মোট: ' + taka(r.data.reduce((t, x) => t + total(x), 0)) }),
     ...r.data.map(x => mk('p', { textContent: (x.products?.title || 'পণ্য') + ', ' + new Date(x.created_at).toLocaleDateString('bn-BD') + ': ' + taka(total(x)) })));
-});
-support.addEventListener('toggle', () => help.replaceChildren($('contactBox').textContent.trim() || 'যোগাযোগের তথ্য এখনো যোগ করা হয়নি।'));
+};
+support.onOpen = () => help.replaceChildren($('contactBox').textContent.trim() || 'যোগাযোগের তথ্য এখনো যোগ করা হয়নি।');
 
 file.onchange = async () => {
   if (!file.files[0] || !uid) return;
@@ -1254,8 +1296,9 @@ async function fill() {
   if (!p) return;
   letter.textContent = (p.full_name || '?').trim().charAt(0);
   role.textContent = p.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা';
-  phone.textContent = '📞 ' + (p.phone || 'দেওয়া নেই');
-  place.textContent = '📍 ' + (p.district || 'দেওয়া নেই');
+  phone.className = place.className = 'ic';
+  phone.innerHTML = svg('phone'); phone.append(p.phone || 'দেওয়া নেই');
+  place.innerHTML = svg('pin'); place.append(p.district || 'দেওয়া নেই');
   ['full_name', 'phone', 'shop_name', 'district'].forEach(k => { const f = $('edit').elements[k]; if (!f.value) f.value = p[k] || ''; });
   showPic(load('pic', ''));
   address.value = load('address', '');
