@@ -41,6 +41,15 @@ button.alt{background:#fff;color:#0f5c5c}
     <label>ট্রেড লাইসেন্স (ছবি বা PDF, ৫ MB পর্যন্ত)<input id="file" type="file" accept="image/jpeg,image/png,application/pdf"></label>
     <button id="send">আপলোড করুন</button>
   </div>
+  <form id="add" hidden>
+    <h3>নতুন টাইলস যোগ করুন</h3>
+    <input name="title" placeholder="টাইলসের নাম" required>
+    <select name="category"><option>ফ্লোর</option><option>ওয়াল</option><option>আউটডোর</option><option>মোজাইক</option></select>
+    <input name="price" type="number" min="0.01" step="0.01" placeholder="দাম (টাকা)" required>
+    <input name="min_order" type="number" min="1" placeholder="ন্যূনতম অর্ডার" required>
+    <input name="stock" type="number" min="0" placeholder="স্টক" required>
+    <button>যোগ করুন</button>
+  </form>
   <h3>টাইলস</h3>
   <ul id="list"></ul>
   <button class="alt" id="out">লগআউট</button>
@@ -100,6 +109,7 @@ async function show() {
     : p.status === 'rejected' ? 'আপনার আবেদন বাতিল হয়েছে।' : 'অর্ডার করতে বা টাইলস বিক্রি করতে ভেরিফাই করুন।';
   $('verify').hidden = p.status === 'approved';
   $('upload').hidden = true;
+  $('add').hidden = !(p.role === 'seller' && p.status === 'approved');
   const t = await db.from('products').select().order('created_at', { ascending: false });
   if (t.error) return say(t.error.message);
   $('list').replaceChildren(...(t.data.length ? t.data.map(x => x.title + ' — ' + x.price + ' টাকা') : ['এখনো কোনো টাইলস যোগ হয়নি।']).map(text => {
@@ -108,6 +118,17 @@ async function show() {
     return li;
   }));
 }
+
+$('add').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target;
+  const row = Object.fromEntries(new FormData(form));
+  const { error } = await db.from('products').insert(row);
+  if (error) return say(error.message);
+  form.reset();
+  await show();
+  say('টাইলস যোগ হয়েছে।');
+};
 
 $('verify').onclick = () => { $('upload').hidden = false; };
 
