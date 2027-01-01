@@ -201,9 +201,9 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   <div data-view="home">
     <ul id="notices"></ul>
     <div class="searchRow"><input id="search" type="search" placeholder="নাম, কোড বা কোম্পানি দিয়ে খুঁজুন"><button type="button" id="searchBtn">খুঁজুন</button></div>
-    <div class="hero" id="hero"><small>নতুন কালেকশন</small><h1 id="hTitle">আপনার দোকানের জন্য সেরা টাইলস</h1><p id="hSub">ছবি দেখুন, দর দিন, সরাসরি বিক্রেতা থেকে কিনুন</p><button type="button" id="shopNow">টাইলস দেখুন</button></div>
-    <div class="chips"><button type="button" data-cat="সব" data-icon="🔲">সব</button><button type="button" data-cat="ফ্লোর" data-icon="🟫">ফ্লোর</button><button type="button" data-cat="ওয়াল" data-icon="🧱">ওয়াল</button><button type="button" data-cat="বাথরুম" data-icon="🛁">বাথরুম</button><button type="button" data-cat="কিচেন" data-icon="🍳">কিচেন</button><button type="button" data-cat="লিভিং রুম" data-icon="🛋️">লিভিং রুম</button><button type="button" data-cat="বেডরুম" data-icon="🛏️">বেডরুম</button><button type="button" data-cat="আউটডোর" data-icon="🌳">আউটডোর</button><button type="button" data-cat="পার্কিং" data-icon="🅿️">পার্কিং</button><button type="button" data-cat="মার্বেল" data-icon="⬜">মার্বেল</button><button type="button" data-cat="গ্রানাইট" data-icon="⬛">গ্রানাইট</button><button type="button" data-cat="মোজাইক" data-icon="💠">মোজাইক</button></div>
-    <div class="secRow"><h2 class="sec">নতুন টাইলস</h2><button type="button" id="viewAll">সব দেখুন</button></div>
+    <div class="hero" id="hero"><small>নতুন কালেকশন</small><h1 id="hTitle">নতুন ও পুরাতন জিনিস কেনাবেচা</h1><p id="hSub">ছবি দেখুন, দর দিন, সরাসরি বিক্রেতা থেকে কিনুন</p><button type="button" id="shopNow">পণ্য দেখুন</button></div>
+    <div class="chips"><button type="button" data-cat="সব" data-icon="🔲">সব</button><button type="button" data-cat="ইলেকট্রনিক্স" data-icon="📱">ইলেকট্রনিক্স</button><button type="button" data-cat="ফার্নিচার" data-icon="🛋️">ফার্নিচার</button><button type="button" data-cat="পোশাক" data-icon="👕">পোশাক</button><button type="button" data-cat="যানবাহন" data-icon="🏍️">যানবাহন</button><button type="button" data-cat="ঘরের জিনিস" data-icon="🏠">ঘরের জিনিস</button><button type="button" data-cat="টাইলস" data-icon="🧱">টাইলস</button><button type="button" data-cat="অন্যান্য" data-icon="📦">অন্যান্য</button></div>
+    <div class="secRow"><h2 class="sec">নতুন পণ্য</h2><button type="button" id="viewAll">সব দেখুন</button></div>
     <ul id="list"></ul>
     <div class="trust"><div><b>যাচাই করা</b>অনুমোদিত বিক্রেতা</div><div><b>দরদাম</b>নিজের দর দিন</div><div><b>সরাসরি</b>বিক্রেতা থেকে কিনুন</div></div>
     <div class="card offer" id="offerBox" hidden></div>
@@ -215,17 +215,18 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   </div>
   <div data-view="sell" hidden>
   <form id="add" hidden>
-    <h3>নতুন টাইলস যোগ করুন</h3>
-    <input name="title" placeholder="টাইলসের নাম" required>
-    <select name="category"><option>ফ্লোর</option><option>ওয়াল</option><option>বাথরুম</option><option>কিচেন</option><option>লিভিং রুম</option><option>বেডরুম</option><option>আউটডোর</option><option>পার্কিং</option><option>মার্বেল</option><option>গ্রানাইট</option><option>মোজাইক</option></select>
-    <label>টাইলসের ছবি (৫ MB পর্যন্ত)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-    <input name="code" placeholder="কোড নম্বর" required>
-    <input name="company" placeholder="কোম্পানির নাম" required>
-    <input name="size" placeholder="সাইজ (যেমন ২৪×২৪ ইঞ্চি)" required>
-    <input name="max_order" type="number" min="1" placeholder="সর্বোচ্চ অর্ডার (বর্গফুট)" required>
-    <input name="price" type="number" min="0.01" step="0.01" placeholder="প্রতি বর্গফুটের দাম (টাকা)" required>
-    <input name="min_order" type="number" min="1" placeholder="ন্যূনতম অর্ডার (বর্গফুট)" required>
-    <input name="stock" type="number" min="0" placeholder="স্টক (বর্গফুট)" required>
+    <h3>নতুন পণ্য যোগ করুন</h3>
+    <input name="title" placeholder="পণ্যের নাম" required>
+    <select name="category"><option>ইলেকট্রনিক্স</option><option>ফার্নিচার</option><option>পোশাক</option><option>যানবাহন</option><option>ঘরের জিনিস</option><option>টাইলস</option><option>অন্যান্য</option></select>
+<select name="condition" required><option value="">নতুন না পুরাতন?</option><option value="new">নতুন</option><option value="used">পুরাতন</option></select>
+    <label>পণ্যের ছবি (৫ MB পর্যন্ত)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <input name="code" placeholder="কোড নম্বর">
+    <input name="company" placeholder="কোম্পানির নাম">
+    <input name="size" placeholder="সাইজ বা মডেল (না থাকলে খালি রাখুন)">
+    <input name="max_order" value="1" type="number" min="1" placeholder="সর্বোচ্চ অর্ডার" required>
+    <input name="price" type="number" min="0.01" step="0.01" placeholder="প্রতিটির (বা প্রতি এককের) দাম, টাকা" required>
+    <input name="min_order" value="1" type="number" min="1" placeholder="ন্যূনতম অর্ডার" required>
+    <input name="stock" value="1" type="number" min="0" placeholder="স্টক" required>
     <button>যোগ করুন</button>
   </form>
   </div>
@@ -340,7 +341,7 @@ async function show() {
   $('home').hidden = false;
   $('hello').textContent = 'স্বাগতম, ' + p.full_name;
   $('state').textContent = p.status === 'approved' ? 'আপনার অ্যাকাউন্ট অনুমোদিত।'
-    : p.status === 'rejected' ? 'আপনার আবেদন বাতিল হয়েছে।' : 'অর্ডার করতে বা টাইলস বিক্রি করতে ভেরিফাই করুন।';
+    : p.status === 'rejected' ? 'আপনার আবেদন বাতিল হয়েছে।' : 'অর্ডার করতে বা পণ্য বিক্রি করতে ভেরিফাই করুন।';
   $('verify').hidden = p.status === 'approved';
   $('upload').hidden = true;
   $('sellTab').hidden = $('add').hidden = !(p.role === 'seller' && p.status === 'approved');
@@ -349,7 +350,7 @@ async function show() {
   const mine = p.status === 'approved';
   $('list').replaceChildren(...t.data.map(x => {
     const li = el('li', '');
-    li.append(el('b', '৳ ' + x.price), el('span', x.title), el('small', (x.company || '') + ' ' + (x.size || '')), el('p', 'ন্যূনতম ' + x.min_order + ' · স্টক ' + x.stock + ' বর্গফুট'));
+    li.append(el('b', '৳ ' + x.price), el('span', x.title), el('small', x.condition === 'used' ? 'পুরাতন ' : 'নতুন '), el('small', (x.company || '') + ' ' + (x.size || '')), el('p', 'ন্যূনতম ' + x.min_order + ' · স্টক ' + x.stock));
     li.dataset.cat = x.category;
     li.dataset.text = [x.title, x.code, x.company].join(' ').toLowerCase();
     const more = el('details', ''), info = el('p', '');
@@ -367,7 +368,7 @@ async function show() {
           await show(); say('মুছে ফেলা হয়েছে।');
         }, 'alt'));
     }
-    if (x.code) li.append(el('p', 'কোড: ' + x.code + ' · কোম্পানি: ' + x.company + ' · সাইজ: ' + x.size + ' · সর্বোচ্চ: ' + x.max_order + ' বর্গফুট'));
+    if (x.code) li.append(el('p', 'কোড: ' + x.code + ' · কোম্পানি: ' + x.company + ' · সাইজ: ' + x.size + ' · সর্বোচ্চ: ' + x.max_order));
     if (x.image_path) li.prepend(Object.assign(document.createElement('img'), {
       src: db.storage.from('tiles').getPublicUrl(x.image_path).data.publicUrl, alt: x.title, style: 'display:block;width:100%;border-radius:8px'
     }));
@@ -378,14 +379,14 @@ async function show() {
       addr.placeholder = 'ডেলিভারি ঠিকানা: বাড়ি, রাস্তা, থানা, জেলা';
       addr.rows = 2; addr.style.cssText = 'width:100%;box-sizing:border-box';
       try { addr.value = JSON.parse(localStorage.getItem(key)) || ''; } catch {}
-      li.append(qty, price, addr, btn('প্রস্তাব পাঠান', async () => {
+      li.append(qty, price, addr, btn('অর্ডার পাঠান', async () => {
         const a = addr.value.trim();
         if (!(qty.value > 0 && price.value > 0)) return say('পরিমাণ ও দর লিখুন।');
         if (!a) return say('ডেলিভারি ঠিকানা লিখুন।');
         try { localStorage.setItem(key, JSON.stringify(a)); } catch {}
         const row = { product_id: x.id, qty: qty.value, price: price.value };
         let r = await db.from('offers').insert({ ...row, delivery_address: a });
-        let msg = 'প্রস্তাব পাঠানো হয়েছে।';
+        let msg = 'অর্ডার অ্যাডমিনের কাছে গেছে।';
         if (r.error && r.error.message.includes('delivery_address')) {
           r = await db.from('offers').insert(row);
           msg = 'প্রস্তাব গেছে, কিন্তু ঠিকানা যায়নি। দোকানে ফোন করে ঠিকানা জানান।';
@@ -401,7 +402,7 @@ async function show() {
     li.append(box);
   });
   filter();
-  if (!t.data.length) $('list').append(el('li', 'এখনো কোনো টাইলস যোগ হয়নি।'));
+  if (!t.data.length) $('list').append(el('li', 'এখনো কোনো পণ্য যোগ হয়নি।'));
 
   $('pay').hidden = !(mine && p.role === 'seller');
   if (!$('pay').hidden) {
@@ -415,19 +416,14 @@ async function show() {
   const items = await Promise.all(o.data.map(async x => {
     const li = el('li', x.products.title + ' · ' + x.qty + ' · দর ' + x.price +
       (x.counter_price ? ' · পাল্টা দর ' + x.counter_price : '') + ' · ' + names[x.status]);
-    const reply = (action, value) => act(db.rpc('respond_offer', { p_id: x.id, p_action: action, p_price: value }), 'সম্পন্ন হয়েছে।');
     const seller = x.seller_id === user.id;
-    if (mine && ((seller && x.status === 'pending') || (!seller && x.status === 'countered'))) {
-      li.append(btn('গ্রহণ করুন', () => reply('accepted')), btn('বাতিল করুন', () => reply('rejected'), 'alt'));
-      if (seller) {
-        const c = input('পাল্টা দর');
-        li.append(c, btn('পাল্টা প্রস্তাব দিন', () => reply('countered', c.value), 'alt'));
-      }
+    if (seller && x.status === 'accepted') {
+      const info = el('p', 'অর্ডার নিশ্চিত, পণ্য পাঠাতে পারেন।\n' + (x.ship_info || 'ঠিকানার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।'));
+      info.style.whiteSpace = 'pre-line';
+      li.append(info);
     }
     if (!seller && x.status === 'accepted') {
-      const r = await db.from('payment_info').select().eq('seller_id', x.seller_id).maybeSingle();
-      const n = r.data;
-      li.append(el('p', n ? 'বিকাশ: ' + (n.bkash || '—') + ' | নগদ: ' + (n.nagad || '—') + ' | ব্যাংক: ' + (n.bank || '—') : 'বিক্রেতা এখনো নম্বর দেননি।'));
+      li.append(el('p', 'পণ্য হাতে পাওয়ার পর টাকা দেবেন।'));
     }
     if (x.status === 'accepted') {
       const stars = input('রেটিং ১-৫'), note = Object.assign(input('মন্তব্য বা অভিযোগ'), { type: 'text' });
@@ -462,7 +458,7 @@ $('add').onsubmit = async e => {
   if (error) return say(error.message);
   form.reset();
   await show();
-  say('টাইলস যোগ হয়েছে।');
+  say('পণ্য যোগ হয়েছে।');
 };
 
 $('pay').onsubmit = async e => {
@@ -514,7 +510,7 @@ const remove = async (table, id) => {
 const orderRow = o => {
   const buyer = aData.u.find(u => u.id === o.buyer_id);
   const li = box('li', '', person(o.products?.title || 'পণ্য',
-    o.qty + ' বর্গফুট, ' + new Date(o.created_at).toLocaleDateString('bn-BD') + (buyer ? ', ' + buyer.full_name : ''),
+    o.qty + ' পরিমাণ, ' + new Date(o.created_at).toLocaleDateString('bn-BD') + (buyer ? ', ' + buyer.full_name : ''),
     box('div', '', el('b', taka(total(o))), badge(STATUS[o.status], o.status))),
     o.status === 'rejected' ? '' : sure('অর্ডার বাতিল করুন', () => act(db.rpc('admin_cancel_order', { p_id: o.id }), 'অর্ডার বাতিল হয়েছে।')));
   const ship = el('div', '');
@@ -522,6 +518,12 @@ const orderRow = o => {
   if (buyer?.phone) ship.append(Object.assign(el('a', '📞 ' + buyer.phone), { href: 'tel:' + buyer.phone }));
   ship.append(el('div', '📍 ' + (o.delivery_address || 'ঠিকানা দেওয়া নেই') + (buyer?.district ? ' (জেলা: ' + buyer.district + ')' : '')));
   li.append(ship);
+  if (o.status === 'pending' || o.status === 'countered') {
+    const info = el('textarea', '');
+    info.rows = 3; info.style.cssText = 'width:100%;box-sizing:border-box';
+    info.value = [buyer?.full_name, buyer?.phone, o.delivery_address].filter(Boolean).join('\n');
+    li.append(el('small', 'বিক্রেতা এই লেখাটা দেখবেন:'), info, btn('অর্ডার কনফার্ম করুন', () => act(db.rpc('admin_confirm_order', { p_id: o.id, p_info: info.value }), 'অর্ডার কনফার্ম হয়েছে।')));
+  }
   return li;
 };
 function lists() {
@@ -541,13 +543,19 @@ function lists() {
     return box('li', '',
       person(x.title, [x.company, x.code].filter(Boolean).join(', '), badge(x.stock > 0 ? 'স্টকে আছে' : 'স্টক শেষ', x.stock > 0 ? 'accepted' : 'rejected'),
         x.image_path && db.storage.from('tiles').getPublicUrl(x.image_path).data.publicUrl),
-      box('div', 'fields', label('দাম (টাকা)', price), label('স্টক (বর্গফুট)', stock)),
+      box('div', 'fields', label('দাম (টাকা)', price), label('স্টক', stock)),
       box('div', 'acts',
         btn('আপডেট করুন', () => change(db.from('products').update({ price: price.value, stock: stock.value }), 'আপডেট হয়েছে।')),
         btn('মুছে ফেলুন', e => { const b = e.currentTarget; if (b.dataset.sure) return change(db.from('products').delete(), 'মুছে ফেলা হয়েছে।'); b.dataset.sure = 1; b.textContent = 'নিশ্চিত? আবার চাপুন'; }, 'danger')));
   })));
   $('aUsers').replaceChildren(...empty(aData.u.filter(x => (!$('uRole').value || x.role === $('uRole').value) && [x.full_name, x.shop_name, x.phone].join(' ').toLowerCase().includes(uq)).map(x =>
     box('li', '', person(x.full_name, [x.shop_name, x.phone, x.district].join(', '), badge(x.status === 'rejected' ? 'ব্লক করা' : x.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা', x.status)),
+      x.role === 'seller' ? btn('পেমেন্ট তথ্য দেখুন', async () => {
+        const r = await db.from('payment_info').select().eq('seller_id', x.id).maybeSingle();
+        if (r.error) return say(r.error.message);
+        const n = r.data;
+        alert(n ? 'বিকাশ: ' + (n.bkash || '—') + '\nনগদ: ' + (n.nagad || '—') + '\nব্যাংক: ' + (n.bank || '—') : 'বিক্রেতা এখনো নম্বর দেননি।');
+      }, 'alt') : '',
       x.status === 'approved' ? sure('ব্লক করুন', () => act(db.rpc('set_status', { u: x.id, v: 'rejected' }), 'ব্লক করা হয়েছে।'))
       : x.status === 'rejected' ? btn('আবার অনুমোদন দিন', () => act(db.rpc('set_status', { u: x.id, v: 'approved' }), 'অনুমোদন দেওয়া হয়েছে।')) : ''))));
 }
@@ -602,7 +610,7 @@ function extras() {
   ].filter(x => x[0]).map(([, text, k]) => btn('⚠️ ' + text, () => pane(k))));
   const sold = {};
   aData.o.filter(o => o.status === 'accepted').forEach(o => { const t = o.products?.title || 'পণ্য'; sold[t] = (sold[t] || 0) + Number(o.qty); });
-  $('top').replaceChildren(...empty(Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, q]) => box('li', '', person(t, q + ' বর্গফুট বিক্রি')))));
+  $('top').replaceChildren(...empty(Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, q]) => box('li', '', person(t, q + 'টি বিক্রি')))));
 }
 function csv(name, rows) {
   const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
@@ -1004,7 +1012,7 @@ new MutationObserver(() => {
   const count = aData.o.filter(x => x.status === 'pending').length + aData.u.filter(x => x.status === 'pending').length;
   count ? bell.dataset.n = count : delete bell.dataset.n;
   const few = aData.p.filter(x => Number(x.stock) <= Number(x.min_order || 0));
-  low.querySelector('ul').replaceChildren(...(few.length ? few.map(x => el('li', x.title + ' · স্টক ' + x.stock + ' বর্গফুট')) : [el('li', 'কোনো পণ্যের স্টক কম নেই।')]));
+  low.querySelector('ul').replaceChildren(...(few.length ? few.map(x => el('li', x.title + ' · স্টক ' + x.stock)) : [el('li', 'কোনো পণ্যের স্টক কম নেই।')]));
   draw();
 }).observe($('stats'), { childList: true });
 })();
@@ -1108,7 +1116,7 @@ const view = document.querySelector('[data-view=admin]');
 const q = s => view.querySelector(s);
 const mk = (tag, props) => Object.assign(document.createElement(tag), props);
 const fab = q('#fab'); if (fab) view.append(fab);
-[['ord', 'অর্ডার ব্যবস্থাপনা', 'সহজে অর্ডার পরিচালনা করুন'], ['prod', 'পণ্য', 'আপনার টাইলস কালেকশন পরিচালনা করুন'], ['ppl', 'অনুমোদনের অপেক্ষায়', 'নতুন আবেদন যাচাই করুন'], ['web', 'ব্যানার ও ওয়েবসাইট', 'ব্যানার ও ওয়েবসাইটের লেখা বদলান']].forEach(([k, title, sub]) => {
+[['ord', 'অর্ডার ব্যবস্থাপনা', 'সহজে অর্ডার পরিচালনা করুন'], ['prod', 'পণ্য', 'আপনার পণ্য পরিচালনা করুন'], ['ppl', 'অনুমোদনের অপেক্ষায়', 'নতুন আবেদন যাচাই করুন'], ['web', 'ব্যানার ও ওয়েবসাইট', 'ব্যানার ও ওয়েবসাইটের লেখা বদলান']].forEach(([k, title, sub]) => {
   const h = q(`[data-pane=${k}] h2`); if (!h) return;
   const box = mk('div', { className: 'admHero' });
   h.replaceWith(box); h.textContent = title; box.append(h, mk('small', { textContent: sub }));
@@ -1249,7 +1257,7 @@ const bankBox = mk('div', { className: 'bankF', hidden: true }, ...BANK.map(([k,
 bank.route.pattern = '[0-9০-৯]{9}';
 bank.route.title = '৯ সংখ্যার রাউটিং নম্বর দিন';
 payForm.querySelector('button').before(bankBox);
-// ব্যাংকের সব তথ্য একটাই লেখা হিসেবে bank কলামে থাকে, ক্রেতাও সেটাই দেখেন
+// ব্যাংকের সব তথ্য একটাই লেখা হিসেবে bank কলামে থাকে, অ্যাডমিন সেটাই দেখেন
 bankBox.oninput = () => payForm.elements.bank.value = BANK.map(([k], i) => LABEL[i] + ': ' + bank[k].value.replace(/;/g, ',').trim()).join('; ');
 const readBank = () => {
   const saved = payForm.elements.bank.value;
@@ -1286,11 +1294,11 @@ acc.onclick = () => { const open = acc.ariaExpanded !== 'true'; acc.ariaExpanded
 const statusBox = mk('div', {});
 const historyRow = row('clock', 'লেনদেনের ইতিহাস', 'Transaction History', 'Transaction History', money);
 const statusRow = row('check', 'পেমেন্টের স্ট্যাটাস', 'Payment Status', 'Payment Status', statusBox);
-const wallet = row('card', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও পেমেন্ট নম্বর', 'My Transactions', mk('div', { className: 'box' }, acc, pms, payForm), historyRow, statusRow,
+const wallet = row('card', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও লেনদেন', 'My Transactions', mk('div', { className: 'box' }, acc, pms, payForm), historyRow, statusRow,
   mk('div', { className: 'safe' }, mk('span', {}, mk('b', { textContent: 'নিরাপদ লেনদেন' }), mk('small', { textContent: 'আপনার নিরাপত্তাই আমাদের অগ্রাধিকার' })), mk('i', {})));
 wallet.page.querySelector('.pgBody').classList.add('plain');
 const support = row('help', 'সহায়তা', 'যোগাযোগ করুন', 'Help', help);
-const wish = row('heart', 'পছন্দের তালিকা', 'আপনার পছন্দের টাইলস', 'Wishlist', wishBox);
+const wish = row('heart', 'পছন্দের তালিকা', 'আপনার পছন্দের পণ্য', 'Wishlist', wishBox);
 const privacy = row('shield', 'গোপনীয়তা ও নিরাপত্তা', 'পাসওয়ার্ড বদলান', 'Privacy & Security', $('newpass'), $('setpass'));
 view.prepend(top, $('state'), $('verify'), $('upload'),
   mk('button', { type: 'button', className: 'cus', onclick: () => { push(); tab('orders'); } }, ...head('bag', 'আমার অর্ডার', 'অর্ডার দেখুন ও অবস্থা জানুন')),
@@ -1306,7 +1314,7 @@ db.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() 
 
 function drawWish() {
   const list = load('wish', []);
-  wishBox.replaceChildren(...(list.length ? list.map(w => mk('p', {}, w.name + ' ', mk('button', { type: 'button', className: 'heart', textContent: 'সরান', onclick: () => toggle(w) }))) : [mk('p', { textContent: 'টাইলসের পাশে ♡ চাপলে এখানে জমা হবে।' })]));
+  wishBox.replaceChildren(...(list.length ? list.map(w => mk('p', {}, w.name + ' ', mk('button', { type: 'button', className: 'heart', textContent: 'সরান', onclick: () => toggle(w) }))) : [mk('p', { textContent: 'পণ্যের পাশে ♡ চাপলে এখানে জমা হবে।' })]));
   document.querySelectorAll('#list .heart').forEach(b => b.textContent = list.some(w => w.key === b.dataset.key) ? '♥ পছন্দে আছে' : '♡ পছন্দ');
 }
 function toggle(w) {
