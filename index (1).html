@@ -7,25 +7,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#f4f7f7;color:#152222;font-family:'Hind Siliguri',sans-serif}
-header{background:#0f5c5c repeating-linear-gradient(90deg,transparent 0 47px,#ffffff22 47px 48px);color:#fff;padding:20px;font-size:22px;font-weight:700}
+header{background:#4c1dd9 repeating-linear-gradient(90deg,transparent 0 47px,#ffffff22 47px 48px);color:#fff;padding:20px;font-size:22px;font-weight:700}
 main{max-width:420px;margin:auto;padding:20px}
 input,select,button{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;border:1px solid #b8c6c6;border-radius:8px;font:16px 'Hind Siliguri',sans-serif}
-button{background:#0f5c5c;color:#fff;font-weight:700}
-button.alt{background:#fff;color:#0f5c5c}
+button{background:#4c1dd9;color:#fff;font-weight:700}
+button.alt{background:#fff;color:#4c1dd9}
 [hidden]{display:none!important}
 #home{padding-bottom:80px}
-.hero{background:#0f5c5c;color:#fff;border-radius:14px;padding:22px;font-size:18px}
+.hero{background:#4c1dd9;color:#fff;border-radius:14px;padding:22px;font-size:18px}
 .chips{display:flex;gap:8px;overflow-x:auto}
-.chips button{width:auto;white-space:nowrap;background:#fff;color:#0f5c5c}
-.chips button.on,nav button.on{background:#0f5c5c;color:#fff}
+.chips button{width:auto;white-space:nowrap;background:#fff;color:#4c1dd9}
+.chips button.on,nav button.on{background:#4c1dd9;color:#fff}
 ul{list-style:none;padding:0}
 li{background:#fff;border:1px solid #dde5e5;border-radius:12px;padding:12px;margin:12px 0}
 li img{height:200px;object-fit:cover}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;background:#fff;border-top:1px solid #dde5e5;padding:0 6px}
-nav button{background:#fff;color:#0f5c5c;border:0;padding:12px 4px}
+nav button{background:#fff;color:#4c1dd9;border:0;padding:12px 4px}
 header{position:sticky;top:0;z-index:2;box-shadow:0 2px 10px #0003}
 main{max-width:720px;padding:14px}
-.hero{background:linear-gradient(135deg,#0f5c5c,#178080);padding:28px 22px}
+.hero{background:linear-gradient(135deg,#4c1dd9,#8b1fd1);padding:28px 22px}
 #search{border-radius:30px;padding:14px 20px;background:#fff}
 .chips button{border-radius:30px;padding:8px 16px}
 #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -33,29 +33,144 @@ main{max-width:720px;padding:14px}
 #list li:has(> details[open]),#list li:not([data-cat]){grid-column:1/-1}
 #list li img{height:auto;aspect-ratio:1}
 #list details{font-weight:400;margin-top:6px}
-summary{color:#0f5c5c;padding:6px 0}
+summary{color:#4c1dd9;padding:6px 0}
 nav{box-shadow:0 -2px 10px #0000001a;padding-bottom:env(safe-area-inset-bottom)}
 nav button{border-radius:10px;font-size:14px}
-body{background:#eef1f1}
-header{background:#0f5c5c;padding:14px 16px}
+body{background:#f6f4ff}
+header{background:#4c1dd9;padding:14px 16px}
 .hero{padding:16px;border-radius:12px}
 .chips{justify-content:space-between;background:#fff;border-radius:12px;padding:8px}
 .chips button{border:0;background:none;color:#152222;padding:4px;font-size:13px;flex:1;margin:0}
 .chips button::before,nav button::before{content:attr(data-icon);display:block;font-size:24px;line-height:1.4}
-.chips button.on{background:#dcefee;color:#0f5c5c;border-radius:10px}
+.chips button.on{background:#ede9fe;color:#4c1dd9;border-radius:10px}
 #list li{padding:0 0 8px;overflow:hidden;border:0}
-#list li[data-cat]>b{display:block;font-size:19px;color:#0f5c5c;padding:6px 10px 0}
+#list li[data-cat]>b{display:block;font-size:19px;color:#4c1dd9;padding:6px 10px 0}
 #list li[data-cat]>span,#list li[data-cat]>small{display:block;padding:0 10px}
 #list small{font-weight:400;color:#667}
 #list li img{border-radius:0}
 #list details{padding:0 10px}
 nav button,nav button.on{background:#fff;color:#667;padding:6px 2px;margin:0;font-size:13px}
-nav button.on{color:#0f5c5c}
+nav button.on{color:#4c1dd9}
 #sellTab::before{background:#f59e0b;color:#fff;border-radius:50%;width:38px;height:38px;margin:auto;font-size:18px;line-height:38px}
+header{font-size:24px;padding:18px;background:linear-gradient(120deg,#3b12c9,#8b1fd1)}
+.hero{margin-top:4px;border-radius:24px;padding:34px 24px;background:radial-gradient(circle at 90% 15%,#f59e0b66,transparent 45%),linear-gradient(135deg,#3b12c9,#8b1fd1);box-shadow:0 12px 28px #4c1dd955}
+.hero h1{font-size:32px;line-height:1.25;margin:10px 0}
+.hero p{margin:0;opacity:.9}
+.hero small{background:#ffffff26;border-radius:20px;padding:5px 12px}
+#search{margin:18px 0;padding:18px 22px;font-size:18px;border:0;box-shadow:0 6px 20px #0000001a}
+.chips{gap:8px;background:none;padding:0;overflow:visible;flex-wrap:wrap}
+.chips button{background:#fff;border-radius:18px;padding:12px 4px;min-width:28%;box-shadow:0 4px 12px #00000012;font-size:16px}
+.chips button::before{font-size:34px}
+.chips button.on{background:#4c1dd9;color:#fff;border-radius:18px}
+.sec{font-size:22px;margin:24px 0 12px}
+#list li{border-radius:18px;box-shadow:0 8px 22px #00000017}
+#list li:not([data-cat]){text-align:center;padding:36px 16px}
+#list li:not([data-cat])::before{content:"🧱";display:block;font-size:52px}
+button,input,select{border-radius:14px;padding:14px}
+h3{font-size:21px}
+form#auth,#add,#edit,#pay{background:#fff;border-radius:20px;padding:18px;box-shadow:0 8px 24px #00000012;margin-bottom:16px}
+.chips button{min-width:22%;font-size:14px}
+.card{background:#fff;border-radius:18px;padding:16px;margin:14px 0}
+.offer{background:linear-gradient(110deg,#ef233c,#ff9e00);color:#fff;font-size:20px;font-weight:700;text-align:center}
+#hero{background-size:cover;background-position:center}
+
+/* নতুন ডিজাইন */
+:root{--p:#4c1dd9;--ink:#130a3d}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:22px;line-height:1.2}
+header .logo{width:40px;height:40px;border-radius:10px;background:conic-gradient(#fff 25%,#ffd43b 0 50%,#fff 0 75%,#c4b5fd 0)}
+header b{color:#ffd43b} header small{display:block;font-size:13px;font-weight:400}
+body .searchRow{display:flex;gap:8px;margin:0 0 12px}
+body #search{flex:1;min-width:0;margin:0;padding:11px 18px;font-size:15px;border:1px solid #ddd6fe;box-shadow:none}
+body #searchBtn{width:auto;margin:0;border-radius:30px;padding:10px 20px}
+body .hero{position:relative;overflow:hidden;color:var(--ink);background:#eadcff;border-radius:16px;padding:22px 18px;box-shadow:none;background-size:cover}
+.hero::after{content:"";position:absolute;right:-40px;top:-10px;width:150px;height:240px;transform:rotate(12deg);background:repeating-conic-gradient(#8b5cf6 0 25%,#c4b5fd 0 50%) 0 0/60px 60px;border:4px solid #fff;z-index:0}
+.hero>*{position:relative;z-index:1;max-width:70%}
+body .hero small{background:#fff;color:var(--p)}
+body .hero h1{font-size:27px;color:#32108f}
+body .hero button{width:auto;border-radius:30px;padding:9px 22px;margin:12px 0 0}
+body .chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;background:#fff;border-radius:16px;padding:12px 8px;margin-top:12px;justify-content:flex-start}
+body .chips button,body .chips button.on{flex:0 0 74px;min-width:74px;background:none;box-shadow:none;color:var(--ink);padding:0;margin:0;font-size:13px;font-weight:400}
+body .chips button.on{color:var(--p);font-weight:700}
+body .chips button::before{content:"";width:56px;height:56px;margin:0 auto 6px;border-radius:50%;border:3px solid #fff;outline:2px solid #ede9fe;background:var(--t)}
+body .chips button.on::before{outline-color:var(--p)}
+[data-cat="সব"]{--t:conic-gradient(#4c1dd9 25%,#f59e0b 0 50%,#0ea5a4 0 75%,#e11d48 0)}
+[data-cat="ফ্লোর"]{--t:repeating-conic-gradient(#b7794a 0 25%,#d9a577 0 50%) 0 0/28px 28px}
+[data-cat="ওয়াল"]{--t:repeating-linear-gradient(0deg,#fff 0 2px,transparent 2px 14px),repeating-linear-gradient(90deg,#fff 0 2px,#c2563a 2px 26px)}
+[data-cat="বাথরুম"]{--t:repeating-linear-gradient(0deg,#fff 0 2px,transparent 2px 14px),repeating-linear-gradient(90deg,#fff 0 2px,#38bdf8 2px 14px)}
+[data-cat="কিচেন"]{--t:repeating-linear-gradient(45deg,#f59e0b 0 9px,#fde68a 9px 18px)}
+[data-cat="লিভিং রুম"]{--t:linear-gradient(135deg,#f3eee6 45%,#c9bba6 50%,#eee5d8 55%)}
+[data-cat="বেডরুম"]{--t:repeating-linear-gradient(90deg,#9a6b45 0 10px,#b58560 10px 19px,#80542f 19px 21px)}
+[data-cat="আউটডোর"]{--t:radial-gradient(circle,#6b8f71 35%,#a7c4a0 40%) 0 0/18px 18px}
+[data-cat="পার্কিং"]{--t:repeating-conic-gradient(from 45deg,#6b7280 0 25%,#9ca3af 0 50%) 0 0/22px 22px}
+[data-cat="মার্বেল"]{--t:linear-gradient(120deg,#f8fafc 40%,#94a3b8 43%,#f1f5f9 47% 65%,#cbd5e1 68%,#fff 72%)}
+[data-cat="গ্রানাইট"]{--t:radial-gradient(#9ca3af 1.5px,#27272a 2px) 0 0/8px 8px}
+[data-cat="মোজাইক"]{--t:repeating-conic-gradient(#0d9488 0 25%,#7c3aed 0 50%,#f472b6 0 75%,#fbbf24 0) 0 0/20px 20px}
+.secRow{display:flex;align-items:center;justify-content:space-between}
+body .sec{color:var(--ink);font-size:20px} body .secRow button{width:auto;background:none;color:var(--p);border:0;padding:6px}
+body #list li[data-cat]{display:flex;flex-direction:column;border:1px solid #e9e5fb;border-radius:14px;box-shadow:0 3px 10px #0000000d;align-self:stretch}
+body #list li>img{order:0} body #list li[data-cat]>span{order:1;padding-top:8px;color:var(--ink)}
+body #list li[data-cat]>b{order:2;padding-top:0} #list li>small{order:3} #list li>details{order:4;margin-top:auto}
+#list li>details>summary{list-style:none;text-align:center;background:var(--p);color:#fff;border-radius:10px;padding:8px;font-weight:700}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#ede9fe;border-radius:14px;padding:12px 6px;margin:14px 0;text-align:center;font-size:12px;color:var(--ink)}
+.trust b{display:block;font-size:14px;color:var(--p)}
+body nav button::before{content:"";width:24px;height:24px;margin:0 auto 2px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+nav [data-tab=home]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 12h3v9h5v-6h4v6h5v-9h3z'/%3E%3C/svg%3E")}
+nav [data-tab=orders]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16v5H4zM5 10h14v11H5zm4 2v2h6v-2z'/%3E%3C/svg%3E")}
+nav [data-tab=sell]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z'/%3E%3C/svg%3E")}
+nav [data-tab=profile]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 21c0-9 18-9 18 0z'/%3E%3C/svg%3E")}
+nav [data-tab=admin]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 6 4 9 8 11 4-2 8-5 8-11V5z'/%3E%3C/svg%3E")}
+body #sellTab::before{background:currentColor;color:#f59e0b;border-radius:0;width:24px;height:24px}
+
+/* অ্যাডমিন */
+body.adm nav{display:none} body.adm main{max-width:1100px;padding-bottom:90px}
+.aside{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:1px solid #e7e4f5;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+.aside button{margin:0;padding:10px 0;border:0;background:none;color:#5b5675;font-size:11px}
+.aside button.on{background:#ede9fe;color:#4c1dd9}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stats div{background:#fff;border:1px solid #e7e4f5;border-radius:14px;padding:14px;color:#5b5675}
+.stats b{display:block;font-size:24px;color:#130a3d}
+.chart{display:flex;gap:8px;height:170px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px}
+.chart i{display:block;background:#4c1dd9;border-radius:6px 6px 0 0}
+@media(min-width:900px){
+.aside{top:80px;right:auto;width:200px;display:flex;flex-direction:column;gap:4px;border-right:1px solid #e7e4f5;padding:12px}
+.aside button{font-size:15px;text-align:left;padding:12px}
+body.adm main{margin-left:224px}
+.stats{grid-template-columns:repeat(4,1fr)}}
+
+/* অ্যাডমিন প্রো */
+body.adm{background:#f3f4f8}
+body.adm main{max-width:1100px}
+[data-view=admin] h2{font-size:22px;margin:6px 0 14px;color:#130a3d}
+[data-view=admin] h3{font-size:16px;margin:0 0 10px}
+[data-view=admin] :is(.card,.stats div,li){border:1px solid #e6e7ef;border-radius:14px;box-shadow:0 1px 3px #130a3d0d;background:#fff}
+[data-view=admin] :is(input,select,button){border-radius:10px;padding:11px 12px;font-size:14px;margin:6px 0}
+[data-view=admin] :is(input,select):focus,[data-view=admin] button:focus-visible{outline:2px solid #7c5cf0;outline-offset:1px}
+.aside{background:#17113a;border:0}
+.aside button,[data-view=admin] .aside button{margin:0;padding:6px 0;font-size:11px;color:#bdb8dc;background:none}
+.aside button::before{content:attr(data-i);display:block;font-size:19px}
+.aside button.on,[data-view=admin] .aside button.on{background:#4c1dd9;color:#fff}
+.stats div{position:relative;overflow:hidden;font-size:13px}
+.stats div::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#4c1dd9}
+.stats div:nth-child(2)::before{background:#f59e0b}.stats div:nth-child(3)::before{background:#0d9488}.stats div:nth-child(4)::before{background:#e11d48}
+.stats b{font-size:22px;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;gap:10px}.row>.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.row b,.row small{display:block}.row small{color:#6b6884}
+.av{width:42px;height:42px;flex:none;border-radius:10px;background:#ede9fe;color:#4c1dd9;display:grid;place-items:center;font-weight:700;object-fit:cover}
+.badge{font-size:12px;font-weight:700;border-radius:20px;padding:2px 10px;background:#ede9fe;color:#4c1dd9;white-space:nowrap}
+.pending{background:#fef3c7;color:#92400e}.accepted{background:#dcfce7;color:#166534}.rejected{background:#fee2e2;color:#991b1b}
+.fields,.acts{display:flex;gap:8px;align-items:end}.fields label{flex:1;font-size:12px;color:#6b6884}.acts button{flex:1}
+[data-view=admin] button.danger{background:#fff;color:#b91c1c;border-color:#fecaca}
+#ordTabs{display:flex;gap:6px;overflow-x:auto}#ordTabs button{width:auto;white-space:nowrap;background:#fff;color:#4c1dd9}#ordTabs button.on{background:#4c1dd9;color:#fff}
+#ordFilter{display:none}
+body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-index:5;background:#17113a;color:#fff;padding:12px;border-radius:12px;text-align:center}
+.aside button{position:relative}.aside button[data-n]::after{content:attr(data-n);position:absolute;top:2px;right:8px;background:#e11d48;color:#fff;border-radius:10px;padding:0 6px;font-size:11px}
+[data-view=admin] button.tool{background:#fff;color:#4c1dd9;border:1px solid #ddd6fe}
+[data-view=admin] #todo button{text-align:left;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
 </style>
 </head>
 <body>
-<header>স্মার্ট টাইলস শপ</header>
+<header><span class="logo"></span><div>স্মার্ট <b>টাইলস</b> শপ<small>পাইকারি টাইলস বাজার</small></div></header>
 <main>
 <p id="msg" role="status"></p>
 <form id="auth">
@@ -76,10 +191,14 @@ nav button.on{color:#0f5c5c}
 <section id="home" hidden>
   <div data-view="home">
     <ul id="notices"></ul>
-    <div class="hero"><b>টাইলসের পাইকারি বাজার</b><br>ছবি দেখুন, দর দিন, সরাসরি কিনুন</div>
-    <input id="search" type="search" placeholder="নাম, কোড বা কোম্পানি দিয়ে খুঁজুন">
-    <div class="chips"><button type="button" data-cat="সব" data-icon="🔲">সব</button><button type="button" data-cat="ফ্লোর" data-icon="🟫">ফ্লোর</button><button type="button" data-cat="ওয়াল" data-icon="🧱">ওয়াল</button><button type="button" data-cat="আউটডোর" data-icon="🌳">আউটডোর</button><button type="button" data-cat="মোজাইক" data-icon="💠">মোজাইক</button></div>
+    <div class="searchRow"><input id="search" type="search" placeholder="নাম, কোড বা কোম্পানি দিয়ে খুঁজুন"><button type="button" id="searchBtn">খুঁজুন</button></div>
+    <div class="hero" id="hero"><small>নতুন কালেকশন</small><h1 id="hTitle">আপনার দোকানের জন্য সেরা টাইলস</h1><p id="hSub">ছবি দেখুন, দর দিন, সরাসরি বিক্রেতা থেকে কিনুন</p><button type="button" id="shopNow">টাইলস দেখুন</button></div>
+    <div class="chips"><button type="button" data-cat="সব" data-icon="🔲">সব</button><button type="button" data-cat="ফ্লোর" data-icon="🟫">ফ্লোর</button><button type="button" data-cat="ওয়াল" data-icon="🧱">ওয়াল</button><button type="button" data-cat="বাথরুম" data-icon="🛁">বাথরুম</button><button type="button" data-cat="কিচেন" data-icon="🍳">কিচেন</button><button type="button" data-cat="লিভিং রুম" data-icon="🛋️">লিভিং রুম</button><button type="button" data-cat="বেডরুম" data-icon="🛏️">বেডরুম</button><button type="button" data-cat="আউটডোর" data-icon="🌳">আউটডোর</button><button type="button" data-cat="পার্কিং" data-icon="🅿️">পার্কিং</button><button type="button" data-cat="মার্বেল" data-icon="⬜">মার্বেল</button><button type="button" data-cat="গ্রানাইট" data-icon="⬛">গ্রানাইট</button><button type="button" data-cat="মোজাইক" data-icon="💠">মোজাইক</button></div>
+    <div class="secRow"><h2 class="sec">নতুন টাইলস</h2><button type="button" id="viewAll">সব দেখুন</button></div>
     <ul id="list"></ul>
+    <div class="trust"><div><b>যাচাই করা</b>অনুমোদিত বিক্রেতা</div><div><b>দরদাম</b>নিজের দর দিন</div><div><b>সরাসরি</b>বিক্রেতা থেকে কিনুন</div></div>
+    <div class="card offer" id="offerBox" hidden></div>
+    <div class="card" id="contactBox" hidden></div>
   </div>
   <div data-view="orders" hidden>
   <h3>প্রস্তাব ও অর্ডার</h3>
@@ -89,7 +208,7 @@ nav button.on{color:#0f5c5c}
   <form id="add" hidden>
     <h3>নতুন টাইলস যোগ করুন</h3>
     <input name="title" placeholder="টাইলসের নাম" required>
-    <select name="category"><option>ফ্লোর</option><option>ওয়াল</option><option>আউটডোর</option><option>মোজাইক</option></select>
+    <select name="category"><option>ফ্লোর</option><option>ওয়াল</option><option>বাথরুম</option><option>কিচেন</option><option>লিভিং রুম</option><option>বেডরুম</option><option>আউটডোর</option><option>পার্কিং</option><option>মার্বেল</option><option>গ্রানাইট</option><option>মোজাইক</option></select>
     <label>টাইলসের ছবি (৫ MB পর্যন্ত)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
     <input name="code" placeholder="কোড নম্বর" required>
     <input name="company" placeholder="কোম্পানির নাম" required>
@@ -125,9 +244,20 @@ nav button.on{color:#0f5c5c}
   <button class="alt" id="out">লগআউট</button>
   </div>
   <div data-view="admin" hidden>
-    <h3>অনুমোদনের অপেক্ষায়</h3><ul id="users"></ul>
-    <h3>অভিযোগ</h3><ul id="complaints"></ul>
-    <h3>নতুন নোটিশ</h3><input id="noticeText" placeholder="নোটিশ লিখুন"><button type="button" id="noticeSend">প্রকাশ করুন</button>
+    <div class="aside"><button type="button" data-go="dash" data-i="📊">ড্যাশবোর্ড</button><button type="button" data-go="ord" data-i="🧾">অর্ডার</button><button type="button" data-go="prod" data-i="📦">পণ্য</button><button type="button" data-go="ppl" data-i="👥">ব্যবহারকারী</button><button type="button" data-go="web" data-i="⚙️">সেটিংস</button><button type="button" id="leave" data-i="🏠">সাইটে ফিরুন</button></div>
+    <section data-pane="dash"><h2>ড্যাশবোর্ড</h2><button type="button" class="tool" id="refresh">🔄 তথ্য রিফ্রেশ করুন</button><div id="todo"></div><div id="stats" class="stats"></div>
+      <div class="card"><h3>গত ৭ দিনের নিশ্চিত বিক্রি</h3><div id="chart" class="chart"></div></div>
+      <div class="card"><h3>সবচেয়ে বেশি বিক্রি</h3><ul id="top"></ul></div>
+      <div class="card"><h3>সাম্প্রতিক অর্ডার</h3><ul id="recent"></ul></div>
+      <div class="card"><h3>নতুন নোটিশ</h3><input id="noticeText" placeholder="নোটিশ লিখুন"><button type="button" id="noticeSend">প্রকাশ করুন</button><ul id="aNotices"></ul></div></section>
+    <section data-pane="ord"><h2>অর্ডার</h2><input id="oFind" type="search" placeholder="পণ্য বা ক্রেতার নাম"><button type="button" class="tool" id="oCsv">⬇️ অর্ডার রিপোর্ট (CSV)</button><div id="ordTabs"></div><select id="ordFilter"><option value="">সব অবস্থা</option><option value="pending">অপেক্ষমাণ</option><option value="countered">পাল্টা প্রস্তাব</option><option value="accepted">নিশ্চিত</option><option value="rejected">বাতিল</option></select><ul id="aOrders"></ul></section>
+    <section data-pane="prod"><h2>পণ্য</h2><input id="pFind" type="search" placeholder="পণ্য খুঁজুন"><ul id="aProducts"></ul></section>
+    <section data-pane="ppl"><h2>অনুমোদনের অপেক্ষায়</h2><ul id="users"></ul><h2>সব ব্যবহারকারী</h2><input id="uFind" type="search" placeholder="নাম, দোকান বা ফোন"><select id="uRole"><option value="">সবাই</option><option value="seller">বিক্রেতা</option><option value="buyer">ক্রেতা</option></select><button type="button" class="tool" id="uCsv">⬇️ ব্যবহারকারী তালিকা (CSV)</button><ul id="aUsers"></ul><h2>অভিযোগ</h2><ul id="complaints"></ul></section>
+    <section data-pane="web"><h2>ব্যানার ও ওয়েবসাইট</h2><form id="site" class="card"><h3>ব্যানার ও তথ্য বদলান</h3>
+      <label>ব্যানারের ছবি<input id="banner" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <input name="title" placeholder="ব্যানারের শিরোনাম"><input name="subtitle" placeholder="ছোট লেখা">
+      <input name="offer" placeholder="অফারের লেখা"><input name="contact" placeholder="ফোন, ঠিকানা">
+      <button>সংরক্ষণ</button></form></section>
   </div>
   <nav>
     <button type="button" data-tab="home" data-icon="🏠">হোম</button>
@@ -286,6 +416,7 @@ async function show() {
   const n = await db.from('notices').select().order('id', { ascending: false }).limit(3);
   $('notices').replaceChildren(...(n.data || []).map(x => el('li', '📢 ' + x.body)));
   await admin();
+  await site();
   $('offers').replaceChildren(...(items.length ? items : [el('li', 'কোনো প্রস্তাব নেই।')]));
 }
 
@@ -324,20 +455,142 @@ function tab(name) {
   all('[data-view]').forEach(v => v.hidden = v.dataset.view !== name);
   all('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   say('');
+  document.body.classList.toggle('adm', name === 'admin' && !$('adminTab').hidden);
   scrollTo(0, 0);
 }
 $('search').oninput = filter;
+const toList = () => $('list').scrollIntoView({ behavior: 'smooth', block: 'center' });
+$('searchBtn').onclick = () => { filter(); toList(); };
+$('shopNow').onclick = toList;
+$('viewAll').onclick = () => { cat = 'সব'; $('search').value = ''; filter(); };
 all('.chips button').forEach(b => b.onclick = () => { cat = b.dataset.cat; filter(); });
 all('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 tab('home');
 
+const STATUS = { pending: 'অপেক্ষমাণ', countered: 'পাল্টা প্রস্তাব', accepted: 'নিশ্চিত', rejected: 'বাতিল' };
+const taka = n => '৳ ' + Number(n).toLocaleString('bn-BD');
+const total = o => o.qty * (o.counter_price || o.price);
+let aData = { o: [], p: [], u: [] };
+const empty = list => list.length ? list : [el('li', 'এখানে এখনো কিছু নেই।')];
+const box = (tag, cls, ...kids) => { const e = el(tag, ''); e.className = cls; e.append(...kids); return e; };
+const badge = (text, cls) => Object.assign(el('span', text), { className: 'badge ' + (cls || '') });
+const person = (title, sub, end, pic) => box('div', 'row',
+  pic ? Object.assign(el('img', ''), { src: pic, alt: '', className: 'av' }) : Object.assign(el('span', (title || '?').slice(0, 1)), { className: 'av' }),
+  box('div', 'grow', el('b', title), el('small', sub)), end || '');
+const sure = (text, fn) => btn(text, e => { const b = e.currentTarget; if (b.dataset.sure) return fn(); b.dataset.sure = 1; b.textContent = 'নিশ্চিত? আবার চাপুন'; }, 'danger');
+const remove = async (table, id) => {
+  const r = await db.from(table).delete().eq('id', id).select();
+  if (r.error || !r.data.length) return say('মোছা যায়নি।');
+  await show(); say('মুছে ফেলা হয়েছে।');
+};
+const orderRow = o => {
+  const buyer = aData.u.find(u => u.id === o.buyer_id);
+  return box('li', '', person(o.products?.title || 'পণ্য',
+    o.qty + ' বর্গফুট, ' + new Date(o.created_at).toLocaleDateString('bn-BD') + (buyer ? ', ' + buyer.full_name : ''),
+    box('div', '', el('b', taka(total(o))), badge(STATUS[o.status], o.status))),
+    o.status === 'rejected' ? '' : sure('অর্ডার বাতিল করুন', () => act(db.rpc('admin_cancel_order', { p_id: o.id }), 'অর্ডার বাতিল হয়েছে।')));
+};
+function lists() {
+  const f = $('ordFilter').value, pq = $('pFind').value.trim().toLowerCase(), uq = $('uFind').value.trim().toLowerCase();
+  $('ordTabs').replaceChildren(...[['', 'সব'], ...Object.entries(STATUS)].map(([k, label]) =>
+    btn(label + ' (' + aData.o.filter(o => !k || o.status === k).length + ')', () => { $('ordFilter').value = k; lists(); }, k === f ? 'on' : '')));
+  $('aOrders').replaceChildren(...empty(aData.o.filter(o => (!f || o.status === f) && orderText(o).includes($('oFind').value.trim().toLowerCase())).map(orderRow)));
+  $('aProducts').replaceChildren(...empty(aData.p.filter(x => [x.title, x.code, x.company].join(' ').toLowerCase().includes(pq)).map(x => {
+    const price = input('দাম'), stock = input('স্টক');
+    price.value = x.price; price.step = 'any'; stock.value = x.stock; stock.min = 0;
+    const change = async (q, done) => {
+      const r = await q.eq('id', x.id).select();
+      if (r.error || !r.data.length) return alert('বদলানো যায়নি। অ্যাডমিনের অনুমতি বা এই পণ্যের অর্ডার আছে কি না দেখুন।');
+      await show(); say(done);
+    };
+    const label = (t, field) => box('label', '', t, field);
+    return box('li', '',
+      person(x.title, [x.company, x.code].filter(Boolean).join(', '), badge(x.stock > 0 ? 'স্টকে আছে' : 'স্টক শেষ', x.stock > 0 ? 'accepted' : 'rejected'),
+        x.image_path && db.storage.from('tiles').getPublicUrl(x.image_path).data.publicUrl),
+      box('div', 'fields', label('দাম (টাকা)', price), label('স্টক (বর্গফুট)', stock)),
+      box('div', 'acts',
+        btn('আপডেট করুন', () => change(db.from('products').update({ price: price.value, stock: stock.value }), 'আপডেট হয়েছে।')),
+        btn('মুছে ফেলুন', e => { const b = e.currentTarget; if (b.dataset.sure) return change(db.from('products').delete(), 'মুছে ফেলা হয়েছে।'); b.dataset.sure = 1; b.textContent = 'নিশ্চিত? আবার চাপুন'; }, 'danger')));
+  })));
+  $('aUsers').replaceChildren(...empty(aData.u.filter(x => (!$('uRole').value || x.role === $('uRole').value) && [x.full_name, x.shop_name, x.phone].join(' ').toLowerCase().includes(uq)).map(x =>
+    box('li', '', person(x.full_name, [x.shop_name, x.phone, x.district].join(', '), badge(x.status === 'rejected' ? 'ব্লক করা' : x.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা', x.status)),
+      x.status === 'approved' ? sure('ব্লক করুন', () => act(db.rpc('set_status', { u: x.id, v: 'rejected' }), 'ব্লক করা হয়েছে।'))
+      : x.status === 'rejected' ? btn('আবার অনুমোদন দিন', () => act(db.rpc('set_status', { u: x.id, v: 'approved' }), 'অনুমোদন দেওয়া হয়েছে।')) : ''))));
+}
+async function dash() {
+  const [o, p, u] = await Promise.all([
+    db.from('offers').select('*, products(title)').order('created_at', { ascending: false }),
+    db.from('products').select().order('created_at', { ascending: false }),
+    db.from('profiles').select()]);
+  const bad = o.error || p.error || u.error;
+  if (bad) say(bad.message);
+  aData = { o: o.data || [], p: p.data || [], u: u.data || [] };
+  const done = aData.o.filter(x => x.status === 'accepted');
+  const card = (label, v) => { const d = el('div', label); d.append(el('b', v)); return d; };
+  $('stats').replaceChildren(
+    card('মোট নিশ্চিত বিক্রি', taka(done.reduce((t, x) => t + total(x), 0))),
+    card('অপেক্ষমাণ অর্ডার', aData.o.filter(x => x.status === 'pending').length),
+    card('মোট পণ্য', aData.p.length),
+    card('অনুমোদন বাকি', aData.u.filter(x => x.status === 'pending').length));
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const sums = days.map(d => done.filter(x => new Date(x.created_at).toDateString() === d.toDateString()).reduce((t, x) => t + total(x), 0));
+  const max = Math.max(1, ...sums);
+  $('chart').replaceChildren(...days.map((d, i) => {
+    const col = el('div', ''), bar = el('i', '');
+    bar.style.height = (sums[i] / max * 110) + 'px';
+    col.append(el('span', sums[i] ? taka(sums[i]) : ''), bar, el('span', d.toLocaleDateString('bn-BD', { weekday: 'short' })));
+    return col;
+  }));
+  $('recent').replaceChildren(...empty(aData.o.slice(0, 5).map(orderRow)));
+  lists();
+  extras();
+}
+function pane(k) {
+  all('[data-pane]').forEach(x => x.hidden = x.dataset.pane !== k);
+  all('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === k));
+  scrollTo(0, 0);
+}
+all('[data-go]').forEach(b => b.onclick = () => pane(b.dataset.go));
+pane('dash');
+$('leave').onclick = () => tab('home');
+$('ordFilter').onchange = $('pFind').oninput = $('uFind').oninput = lists;
+const buyerName = o => aData.u.find(u => u.id === o.buyer_id)?.full_name || '';
+const orderText = o => ((o.products?.title || '') + ' ' + buyerName(o)).toLowerCase();
+function extras() {
+  const waitU = aData.u.filter(x => x.status === 'pending').length;
+  const waitO = aData.o.filter(x => x.status === 'pending').length;
+  const low = aData.p.filter(x => Number(x.stock) < Number(x.min_order));
+  [['ord', waitO], ['ppl', waitU]].forEach(([k, n]) => { const b = document.querySelector('[data-go=' + k + ']'); n ? b.dataset.n = n : delete b.dataset.n; });
+  $('todo').replaceChildren(...[
+    [waitU, waitU + ' জন অনুমোদনের অপেক্ষায়', 'ppl'],
+    [waitO, waitO + 'টি অর্ডার অপেক্ষমাণ', 'ord'],
+    [low.length, low.length + 'টি পণ্যের স্টক কম', 'prod']
+  ].filter(x => x[0]).map(([, text, k]) => btn('⚠️ ' + text, () => pane(k))));
+  const sold = {};
+  aData.o.filter(o => o.status === 'accepted').forEach(o => { const t = o.products?.title || 'পণ্য'; sold[t] = (sold[t] || 0) + Number(o.qty); });
+  $('top').replaceChildren(...empty(Object.entries(sold).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, q]) => box('li', '', person(t, q + ' বর্গফুট বিক্রি')))));
+}
+function csv(name, rows) {
+  const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('oCsv').onclick = () => csv('orders.csv', [['তারিখ', 'পণ্য', 'ক্রেতা', 'পরিমাণ', 'মোট টাকা', 'অবস্থা'],
+  ...aData.o.map(o => [new Date(o.created_at).toLocaleDateString('en-GB'), o.products?.title, buyerName(o), o.qty, total(o), STATUS[o.status]])]);
+$('uCsv').onclick = () => csv('users.csv', [['নাম', 'দোকান', 'ফোন', 'জেলা', 'ধরন'],
+  ...aData.u.map(u => [u.full_name, u.shop_name, u.phone, u.district, u.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা'])]);
+$('oFind').oninput = $('uRole').onchange = lists;
+$('refresh').onclick = async () => { await show(); say('তথ্য হালনাগাদ হয়েছে।'); };
+let toast;
+new MutationObserver(() => { clearTimeout(toast); if (document.body.classList.contains('adm') && $('msg').textContent) toast = setTimeout(() => say(''), 4000); }).observe($('msg'), { childList: true });
 async function admin() {
   const a = await db.rpc('is_admin');
   $('adminTab').hidden = !a.data;
   if (!a.data) return;
   const u = await db.from('profiles').select().eq('status', 'pending');
-  $('users').replaceChildren(...(u.data || []).map(x => {
-    const li = el('li', x.full_name + ' · ' + x.shop_name + ' · ' + x.role + ' · ' + x.phone);
+  $('users').replaceChildren(...empty((u.data || []).map(x => {
+    const li = box('li', '', person(x.full_name, [x.shop_name, x.phone].join(', '), badge(x.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা', 'pending')));
     const set = v => act(db.rpc('set_status', { u: x.id, v }), 'সম্পন্ন হয়েছে।');
     li.append(btn('লাইসেন্স দেখুন', async () => {
       const files = (await db.storage.from('licenses').list(x.id)).data || [];
@@ -346,11 +599,14 @@ async function admin() {
         const r = await db.storage.from('licenses').createSignedUrl(x.id + '/' + f.name, 300);
         if (r.data) li.append(Object.assign(el('a', 'ফাইল খুলুন '), { href: r.data.signedUrl, target: '_blank' }));
       }
-    }, 'alt'), btn('অনুমোদন', () => set('approved')), btn('বাতিল', () => set('rejected'), 'alt'));
+    }, 'alt'), btn('অনুমোদন', () => set('approved')), btn('বাতিল', () => set('rejected'), 'danger'));
     return li;
-  }));
+  })));
+  await dash();
+  const nt = await db.from('notices').select().order('id', { ascending: false });
+  $('aNotices').replaceChildren(...(nt.data || []).map(x => box('li', '', el('p', x.body), sure('নোটিশ মুছুন', () => remove('notices', x.id)))));
   const c = await db.from('complaints').select().order('id', { ascending: false });
-  $('complaints').replaceChildren(...(c.data || []).map(x => el('li', 'অর্ডার ' + x.offer_id + ': ' + x.message)));
+  $('complaints').replaceChildren(...empty((c.data || []).map(x => box('li', '', el('p', 'অর্ডার ' + x.offer_id + ': ' + x.message), sure('সমাধান হয়েছে, মুছুন', () => remove('complaints', x.id))))));
 }
 $('noticeSend').onclick = () => act(db.from('notices').insert({ body: $('noticeText').value }), 'প্রকাশ হয়েছে।');
 $('edit').onsubmit = async e => {
@@ -371,6 +627,30 @@ $('forgot').onclick = async () => {
 db && db.auth.onAuthStateChange(ev => {
   if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { tab('profile'); say('নিচে নতুন পাসওয়ার্ড দিন।'); }, 1000);
 });
+
+async function site() {
+  const { data: c } = await db.from('settings').select().eq('id', 1).maybeSingle();
+  if (!c) return;
+  ['title','subtitle','offer','contact'].forEach(k => $('site').elements[k].value = c[k] || '');
+  if (c.title) $('hTitle').textContent = c.title;
+  if (c.subtitle) $('hSub').textContent = c.subtitle;
+  if (c.banner) $('hero').style.backgroundImage = 'linear-gradient(90deg,#f1e9fff2 40%,#f1e9ff33),url("' + db.storage.from('banners').getPublicUrl(c.banner).data.publicUrl + '")';
+  $('offerBox').hidden = !c.offer;
+  $('offerBox').textContent = c.offer || '';
+  $('contactBox').hidden = !c.contact;
+  $('contactBox').textContent = '📞 ' + (c.contact || '');
+}
+$('site').onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(new FormData(e.target));
+  const f = $('banner').files[0];
+  if (f) {
+    row.banner = Date.now() + '.' + f.name.split('.').pop().toLowerCase();
+    const up = await db.storage.from('banners').upload(row.banner, f);
+    if (up.error) return say(up.error.message);
+  }
+  act(db.from('settings').update(row).eq('id', 1), 'সংরক্ষণ হয়েছে।');
+};
 
 $('verify').onclick = () => { $('upload').hidden = false; };
 
