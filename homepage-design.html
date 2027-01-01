@@ -1,0 +1,48 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Tiles Shop</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Hind Siliguri',sans-serif;background:#f6f4ff;color:#14103a;padding-bottom:84px}
+button,input{font:inherit}button{cursor:pointer;border:0;transition:transform .15s}button:active{transform:scale(.94)}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(110deg,#3b12c9,#8b1fd1);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:12px;background:conic-gradient(#ffd60a 25%,#fff 0 50%,#ff4d6d 0 75%,#4cc9f0 0)}
+header div{flex:1;font-size:21px;font-weight:700;line-height:1.1}header span{color:#ffd60a}header small{display:block;font-size:12px}
+.ic{background:#ffffff22;color:#fff;border-radius:12px;padding:8px 10px}sup{background:#ef233c;border-radius:9px;padding:0 5px}
+main{max-width:900px;margin:auto;padding:12px}
+.search{display:flex;gap:8px}.search input{flex:1;min-width:0;border:1px solid #ddd6fe;border-radius:30px;padding:12px 18px}
+.btn{background:linear-gradient(90deg,#4c1dd9,#8b1fd1);color:#fff;border-radius:30px;padding:10px 18px;font-weight:700;box-shadow:0 5px 14px #5b21b655}
+.hot{background:linear-gradient(90deg,#ef233c,#ff7b00)}
+.hero{margin:12px 0;border-radius:22px;padding:30px 20px;color:#fff;background:linear-gradient(90deg,#1e0a63ee,#5b21b699 60%,#0000),repeating-conic-gradient(#e9dcc9 0 25%,#b79c7c 0 50%) 0 0/110px 110px;animation:in .7s}
+.hero h1{font-size:32px;margin:0 0 6px;line-height:1.2}@keyframes in{from{opacity:0;transform:translateY(16px)}}
+.cats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;background:#fff;border-radius:18px;padding:12px 6px}
+.cat{background:none;padding:0;font-size:13px}.cat i{display:block;width:52px;height:52px;border-radius:50%;margin:0 auto 4px}
+.t{background-color:var(--c)}.p0{background-image:linear-gradient(120deg,transparent 40%,#fffb 45%,transparent 52%,transparent 70%,#0002 72%,transparent 76%)}.p1{background-image:repeating-conic-gradient(#fff5 0 25%,#0000 0 50%);background-size:46px 46px}.p2{background-image:repeating-linear-gradient(0deg,#0003 0 2px,#0000 2px 22px)}
+h2{font-size:21px;margin:22px 0 10px}h2::before{content:"★ ";color:#6d28d9}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+article{background:#fff;border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:0 6px 18px #3b12c91a;transition:transform .2s}article:hover{transform:translateY(-4px)}
+article div{aspect-ratio:1;border-radius:12px;position:relative}em{position:absolute;left:8px;top:8px;background:#ef233c;color:#fff;border-radius:8px;padding:0 8px;font-style:normal}
+.heart{position:absolute;right:8px;top:8px;border-radius:50%;width:34px;height:34px;background:#fff;color:#ef233c}
+h3{margin:0;font-size:17px}article b{color:#4c1dd9;font-size:21px}article .btn{padding:8px}
+.offer{margin-top:20px;border-radius:18px;padding:20px;color:#fff;background:linear-gradient(110deg,#ef233c,#ff9e00);text-align:center}
+.box{background:#fff;border-radius:16px;padding:14px;margin-bottom:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;box-shadow:0 -4px 16px #0001}nav button{flex:1;background:none;padding:8px 0;color:#444}nav button:first-child{color:#6d28d9;font-weight:700}
+#toast{position:fixed;bottom:90px;left:16px;right:16px;background:#14103a;color:#fff;border-radius:12px;padding:12px;text-align:center}
+</style></head><body>
+<header><i class="logo"></i><div>Smart <span>Tiles</span> Shop<small>সুন্দর ঘরের শুরু</small></div><button class="ic" data-msg="লগইন / রেজিস্টার">👤</button><button class="ic" data-msg="শপিং কার্ট">🛒<sup id="n">0</sup></button></header>
+<main><div class="search"><input type="search" placeholder="টাইলস খুঁজুন..."><button class="btn" data-msg="সার্চ">খুঁজুন</button></div>
+<section class="hero"><h1>প্রিমিয়াম টাইলস<br>কালেকশন</h1><p>খুচরা ও পাইকারি অর্ডার</p><button class="btn hot" data-msg="সব টাইলস">এখনই দেখুন →</button></section>
+<div class="cats"><button class="cat" data-msg="ফ্লোর টাইলস"><i style="--c:#d9c7a7" class="t p0"></i>ফ্লোর</button><button class="cat" data-msg="ওয়াল টাইলস"><i style="--c:#8ecae6" class="t p1"></i>ওয়াল</button><button class="cat" data-msg="বাথরুম টাইলস"><i style="--c:#90dbc0" class="t p2"></i>বাথরুম</button><button class="cat" data-msg="কিচেন টাইলস"><i style="--c:#ffb4a2" class="t p0"></i>কিচেন</button><button class="cat" data-msg="লিভিং রুম টাইলস"><i style="--c:#cdb4db" class="t p1"></i>লিভিং রুম</button><button class="cat" data-msg="বেডরুম টাইলস"><i style="--c:#ffc8dd" class="t p2"></i>বেডরুম</button><button class="cat" data-msg="আউটডোর টাইলস"><i style="--c:#a7c957" class="t p0"></i>আউটডোর</button><button class="cat" data-msg="পার্কিং টাইলস"><i style="--c:#adb5bd" class="t p1"></i>পার্কিং</button><button class="cat" data-msg="মার্বেল টাইলস"><i style="--c:#e9ecef" class="t p2"></i>মার্বেল</button><button class="cat" data-msg="গ্রানাইট টাইলস"><i style="--c:#6c757d" class="t p0"></i>গ্রানাইট</button></div>
+<h2>ফিচার্ড ও নতুন টাইলস</h2><div class="grid"><article><div style="--c:#e8dcc8" class="t p0"><em>নতুন</em><button class="heart" aria-label="পছন্দ">♡</button></div><h3>আইভরি মার্বেল</h3><small>কোড ST-101 · ২৪×২৪″ · প্রতি বক্স ৪ পিস</small><b>৳ ৮৫<s></s></b><small>পাইকারি ৳ ৭৮ · স্টক আছে</small><button class="btn" data-cart>🛒 কার্টে যোগ</button><button class="btn hot" data-msg="এখনই কিনুন">এখনই কিনুন</button></article><article><div style="--c:#8ecae6" class="t p1"><em>নতুন</em><button class="heart" aria-label="পছন্দ">♡</button></div><h3>ওশান ওয়াল</h3><small>কোড ST-205 · ১২×২৪″ · প্রতি বক্স ৪ পিস</small><b>৳ ৭০<s></s></b><small>পাইকারি ৳ ৬৪ · স্টক আছে</small><button class="btn" data-cart>🛒 কার্টে যোগ</button><button class="btn hot" data-msg="এখনই কিনুন">এখনই কিনুন</button></article></div>
+<div class="offer"><h2 style="margin:0">বাল্ক অর্ডারে বিশেষ দাম</h2><p>বেশি পরিমাণের জন্য দাম জানতে চান</p><button class="btn" data-msg="বিশেষ দাম অনুসন্ধান">দাম জানুন</button></div>
+<h2>বেস্ট সেলিং</h2><div class="grid"><article><div style="--c:#c89f7a" class="t p2"><em>সেরা</em><button class="heart" aria-label="পছন্দ">♡</button></div><h3>উডেন ফ্লোর</h3><small>কোড ST-310 · ৮×৪৮″ · প্রতি বক্স ৪ পিস</small><b>৳ ১১০<s></s></b><small>পাইকারি ৳ ১০২ · স্টক আছে</small><button class="btn" data-cart>🛒 কার্টে যোগ</button><button class="btn hot" data-msg="এখনই কিনুন">এখনই কিনুন</button></article><article><div style="--c:#9aa0a6" class="t p0"><em>সেরা</em><button class="heart" aria-label="পছন্দ">♡</button></div><h3>গ্রে গ্রানাইট</h3><small>কোড ST-415 · ২৪×৪৮″ · প্রতি বক্স ৪ পিস</small><b>৳ ১৩০<s></s></b><small>পাইকারি ৳ ১২০ · স্টক আছে</small><button class="btn" data-cart>🛒 কার্টে যোগ</button><button class="btn hot" data-msg="এখনই কিনুন">এখনই কিনুন</button></article></div>
+<h2>ক্রেতাদের মতামত</h2><div class="box">★★★★★<br>[আসল ক্রেতার মতামত এখানে বসবে]</div>
+<h2>যোগাযোগ</h2><div class="box">📞 [ফোন নম্বর]<br>📍 [দোকানের ঠিকানা]<br>✉️ [ইমেইল]</div></main>
+<nav><button>🏠<br>হোম</button><button data-msg="ক্যাটাগরি">🔲<br>ক্যাটাগরি</button><button data-msg="পছন্দের তালিকা">♡<br>পছন্দ</button><button data-msg="আমার অ্যাকাউন্ট">👤<br>অ্যাকাউন্ট</button></nav>
+<div id="toast" hidden></div>
+<script>
+let n=0,t;
+const show=m=>{const e=document.getElementById('toast');e.textContent=m;e.hidden=false;clearTimeout(t);t=setTimeout(()=>e.hidden=true,1500)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if('cart' in b.dataset){document.getElementById('n').textContent=++n;show('কার্টে যোগ হয়েছে')}
+else if(b.classList.contains('heart'))b.textContent=b.textContent==='♡'?'♥':'♡';
+else if(b.dataset.msg)show(b.dataset.msg+' · ডিজাইন নমুনা')});
+</script></body></html>
