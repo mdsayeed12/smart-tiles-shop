@@ -246,6 +246,12 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
     <input name="bank" placeholder="ব্যাংক অ্যাকাউন্ট">
     <button>সংরক্ষণ করুন</button>
   </form>
+  <button type="button" id="balBtn" class="cus" hidden><span>My Balance<small id="balNum">…</small></span></button>
+  <div id="money" hidden>
+    <div id="myPoints" class="card"></div>
+    <details class="box"><summary>➕ ডিপোজিট</summary><div id="depBox"></div></details>
+    <details class="box"><summary>➖ উইথড্র</summary><div id="wdBox"></div></details>
+  </div>
   <form id="edit"><h3>প্রোফাইল বদলান</h3>
     <input name="full_name" placeholder="নাম" required><input name="phone" placeholder="ফোন" required>
     <input name="shop_name" placeholder="দোকানের নাম" required><input name="district" placeholder="জেলা" required>
@@ -408,6 +414,7 @@ async function show() {
 
   await db.rpc('release_due');
   $('pay').hidden = !(mine && p.role === 'seller');
+  $('money').hidden = $('balBtn').hidden = $('pay').hidden;
   if (!$('pay').hidden) sellerPoints(user.id);
   if (!$('pay').hidden) {
     const r = await db.from('payment_info').select().eq('seller_id', user.id).maybeSingle();
@@ -719,10 +726,12 @@ async function sellerPoints(uid) {
   try { old = localStorage.getItem(key); localStorage.setItem(key, now); } catch {}
   const box = panel('myPoints', $('pay'));
   const list = el('p', now); list.style.whiteSpace = 'pre-line';
-  box.replaceChildren(el('b', 'আপনার পয়েন্ট: ' + bal.toLocaleString('bn-BD')), el('p', 'কমিশনের হার (১ পয়েন্ট = ১ টাকা)'), list,
+  box.replaceChildren(el('b', 'My Balance: ' + bal.toLocaleString('bn-BD') + ' পয়েন্ট'), el('p', 'কমিশনের হার (১ পয়েন্ট = ১ টাকা)'), list,
     el('p', 'অর্ডার নিশ্চিত হতে ডেলিভারি চার্জের সমান পয়েন্ট আটকে থাকবে।'));
-  await depositBox(box, uid);
-  await withdrawBox(box, bal);
+  $('balNum').textContent = bal.toLocaleString('bn-BD') + ' পয়েন্ট';
+  $('depBox').replaceChildren(); $('wdBox').replaceChildren();
+  await depositBox($('depBox'), uid);
+  await withdrawBox($('wdBox'), bal);
   if (old !== null && old !== now) {
     box.prepend(el('p', '🔔 কমিশনের হার বদলেছে। নতুন হার নিচে দেখুন।'));
     say('🔔 কমিশনের হার বদলেছে। "আমার লেনদেন" দেখুন।');
@@ -1585,14 +1594,17 @@ acc.onclick = () => { const open = acc.ariaExpanded !== 'true'; acc.ariaExpanded
 const statusBox = mk('div', {});
 const historyRow = row('clock', 'লেনদেনের ইতিহাস', 'Transaction History', 'Transaction History', money);
 const statusRow = row('check', 'পেমেন্টের স্ট্যাটাস', 'Payment Status', 'Payment Status', statusBox);
-const wallet = row('card', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও লেনদেন', 'My Transactions', mk('div', { className: 'box' }, acc, pms, payForm), historyRow, statusRow,
+const wallet = row('card', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও লেনদেন', 'My Transactions', mk('div', { className: 'box' }, acc, pms, payForm), $('money'), historyRow, statusRow,
   mk('div', { className: 'safe' }, mk('span', {}, mk('b', { textContent: 'নিরাপদ লেনদেন' }), mk('small', { textContent: 'আপনার নিরাপত্তাই আমাদের অগ্রাধিকার' })), mk('i', {})));
 wallet.page.querySelector('.pgBody').classList.add('plain');
 const support = row('help', 'সহায়তা', 'যোগাযোগ করুন', 'Help', help);
 const wish = row('heart', 'পছন্দের তালিকা', 'আপনার পছন্দের পণ্য', 'Wishlist', wishBox);
 const privacy = row('shield', 'গোপনীয়তা ও নিরাপত্তা', 'পাসওয়ার্ড বদলান', 'Privacy & Security', $('newpass'), $('setpass'));
+$('balBtn').prepend(mk('i', { innerHTML: svg('card') }));
+$('balBtn').onclick = () => wallet.open();
 view.prepend(top, $('state'), $('verify'), $('upload'),
   mk('button', { type: 'button', className: 'cus', onclick: () => { push(); tab('orders'); } }, ...head('bag', 'আমার অর্ডার', 'অর্ডার দেখুন ও অবস্থা জানুন')),
+  $('balBtn'),
   row('user', 'আমার প্রোফাইল', 'নাম, ফোন, দোকান ও জেলা', 'My Profile', $('edit')),
   wish, wallet,
   row('pin', 'আমার ঠিকানা', 'অর্ডারের সময় এই ঠিকানা বসে যাবে', 'My Address', address, keep),
@@ -1744,14 +1756,18 @@ new MutationObserver(() => { const n = orders.textContent.match(/\((\d+)\)/)?.[1
 })();
 </script>
 <style>
-#rulesBtn{position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:50;width:auto;margin:0;padding:10px 14px;border:0;border-radius:24px;background:#4c1dd9;color:#fff;box-shadow:0 4px 12px #0004}
+#balBtn[hidden]{display:none}
+#money .box{margin-top:10px}
+#money summary{padding:16px;font-weight:700;color:#2a0b8f;cursor:pointer}
+#money details>div{padding:0 14px 14px}
+#money input,#money select{width:100%;box-sizing:border-box;margin:6px 0}
 #rules{width:min(92vw,520px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:18px;background:#fff;color:#17113a;line-height:1.7}
 #rules::backdrop{background:#000a}
 #rules h2,#rules h3{margin:8px 0}
 #rules li{margin-bottom:6px}
 #rules button{width:100%;padding:12px;border:0;border-radius:12px;background:#4c1dd9;color:#fff}
 </style>
-<button type="button" id="rulesBtn">📜 নিয়ম</button>
+<button type="button" id="rulesBtn" class="cus"><i>📜</i><span>নিয়ম<small>ক্রেতা ও বিক্রেতার নিয়ম</small></span></button>
 <dialog id="rules">
 <h2>অর্ডারের নিয়ম</h2>
 <h3>🛒 ক্রেতার নিয়ম</h3>
@@ -1789,7 +1805,9 @@ new MutationObserver(() => { const n = orders.textContent.match(/\((\d+)\)/)?.[1
     db && db.from('app_config').select('hold_days').eq('id', 1).maybeSingle()
       .then(r => r.data && d.querySelectorAll('.days').forEach(e => e.textContent = r.data.hold_days.toLocaleString('bn-BD')));
   };
-  document.getElementById('rulesBtn').onclick = open;
+  const rb = document.getElementById('rulesBtn');
+  document.querySelector('[data-view=profile] #out').before(rb);
+  rb.onclick = open;
   document.getElementById('rulesOk').onclick = () => { seen = true; try { localStorage.setItem(key, '1'); } catch {} d.close(); };
   d.addEventListener('cancel', e => { if (!seen) e.preventDefault(); });
   if (!seen) open();
