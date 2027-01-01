@@ -695,5 +695,177 @@ $('send').onclick = async () => {
 $('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
 if (db) show();
 </script>
+<style>
+#edBar{position:fixed;right:10px;bottom:84px;z-index:9;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#edBar button{width:auto;margin:0;padding:10px 14px;font-size:14px;box-shadow:0 4px 14px #0004}
+body.ed #home [data-view=home],body.ed header,body.ed nav,body.ed #auth{outline:2px dashed #f59e0b;outline-offset:-2px}
+.blk{background:#fff;border-radius:14px;padding:12px;margin:12px 0;white-space:pre-line}.blk img{display:block;width:100%;border-radius:10px}
+.tools{display:flex;gap:4px;margin-top:6px}.tools button{margin:0;padding:6px;font-size:13px}
+.logo.has{background:center/cover}
+</style>
+<script>
+(() => {
+if (!db) return;
+let C = {}, ed = false;
+const q = s => document.querySelector(s), home = q('[data-view=home]');
+const head = q('header div'), logo = q('header .logo');
+const anchors = ['.searchRow','#hero','.chips','.secRow','.trust'].map(q);
+const css = q('style').textContent;
+const SKIP = '#list li,#offers,#notices,#offerBox,#contactBox,[data-view=admin],#msg,#hello,header,.blk,.chips,#edBar,script,style';
+const seen = new WeakMap();
+const DEF = { shop: 'স্মার্ট টাইলস শপ', tag: 'পাইকারি টাইলস বাজার' };
+const cats = () => C.cats || DEFCATS;
+const DEFCATS = [...document.querySelectorAll('.chips button')].slice(1).map(b => ({ id: b.dataset.cat, name: b.textContent, icon: b.dataset.icon }));
+
+function texts() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    if (!n.nodeValue.trim() || n.parentElement.closest(SKIP)) continue;
+    let r = seen.get(n);
+    if (!r || r.set !== n.nodeValue) seen.set(n, r = { orig: n.nodeValue, set: n.nodeValue });
+    const v = C.text?.[r.orig.trim()] ?? r.orig;
+    if (n.nodeValue !== v) n.nodeValue = r.set = v;
+  }
+  document.querySelectorAll('input[placeholder]').forEach(i => {
+    if (i.closest(SKIP)) return;
+    i.dataset.o ??= i.placeholder;
+    const v = C.text?.[i.dataset.o] ?? i.dataset.o;
+    if (i.placeholder !== v) i.placeholder = v;
+  });
+}
+const obs = new MutationObserver(() => texts());
+const watch = () => obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+
+function brand() {
+  const name = C.shop || DEF.shop, w = name.split(' ');
+  const parts = w.length > 2 ? [w[0] + ' ', el('b', w[1]), ' ' + w.slice(2).join(' ')] : [name];
+  head.replaceChildren(...parts, el('small', C.tag || DEF.tag));
+  document.title = name;
+  logo.classList.toggle('has', !!C.logo);
+  logo.style.backgroundImage = C.logo ? `url("${C.logo}")` : '';
+}
+function chips() {
+  const box = q('.chips');
+  const make = c => {
+    const b = el('button', c.name);
+    b.type = 'button'; b.dataset.cat = c.id; b.dataset.icon = c.icon || '';
+    if (c.img) b.style.setProperty('--t', `url("${c.img}") center/cover`);
+    else if (!DEFCATS.some(d => d.id === c.id)) b.style.setProperty('--t', '#c4b5fd');
+    b.classList.toggle('on', cat === c.id);
+    b.onclick = () => { if (!ed) { cat = c.id; filter(); } else if (c.id !== 'সব') editCat(c); };
+    return b;
+  };
+  box.replaceChildren(make({ id: 'সব', name: 'সব' }), ...cats().map(make));
+  if (ed) box.append(btn('➕ নতুন', () => {
+    const n = prompt('নতুন ক্যাটাগরির নাম')?.trim();
+    if (n && !cats().some(c => c.id === n)) save({ cats: [...cats(), { id: n, name: n }] });
+  }, 'add'));
+  $('add').elements.category.replaceChildren(...cats().map(c => new Option(c.name, c.id)));
+}
+function blocks() {
+  home.querySelectorAll('.blk').forEach(x => x.remove());
+  (C.blocks || []).forEach((k, i) => {
+    const d = el('div', ''); d.className = 'blk';
+    if (k.img) d.append(Object.assign(document.createElement('img'), { src: k.img, alt: '' }));
+    if (k.text) d.append(el('div', k.text));
+    if (ed) {
+      const t = el('div', ''); t.className = 'tools';
+      const change = fn => () => { const a = structuredClone(C.blocks); fn(a); save({ blocks: a }); };
+      t.append(
+        btn('⬆️', change(a => a[i].pos = Math.max(0, a[i].pos - 1))),
+        btn('⬇️', change(a => a[i].pos = Math.min(anchors.length, a[i].pos + 1))),
+        btn('✏️ লেখা', () => { const v = prompt('লেখা', k.text || ''); if (v !== null) change(a => a[i].text = v)(); }),
+        btn('🖼️ ছবি', () => pick(u => change(a => a[i].img = u)())),
+        btn('🗑️', () => { if (confirm('মুছবেন?')) change(a => a.splice(i, 1))(); }));
+      d.append(t);
+    }
+    home.insertBefore(d, anchors[k.pos] || null);
+  });
+}
+function apply() {
+  obs.disconnect();
+  q('style').textContent = C.color ? css.replace(/#4c1dd9/g, C.color) : css;
+  brand(); chips(); blocks(); texts(); watch();
+}
+async function save(patch) {
+  const next = { ...C, ...patch };
+  const r = await db.from('settings').update({ content: next }).eq('id', 1).select('id');
+  if (r.error || !r.data.length) return say(r.error?.message || 'সেভ হয়নি। অ্যাডমিন অনুমতি বা SQL যাচাই করুন।');
+  C = next; apply(); say('সেভ হয়েছে।');
+}
+function pick(done) {
+  const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    if (f.size > 5e6) return say('ছবি ৫ MB এর কম হতে হবে।');
+    say('ছবি আপলোড হচ্ছে...');
+    const path = 'c' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
+    const up = await db.storage.from('banners').upload(path, f);
+    if (up.error) return say(up.error.message);
+    done(db.storage.from('banners').getPublicUrl(path).data.publicUrl, path);
+  };
+  i.click();
+}
+function editCat(c) {
+  const a = prompt('১ = নাম বদল, ২ = ছবি বদল, ৩ = মুছুন');
+  const put = p => save({ cats: cats().map(x => x.id === c.id ? { ...x, ...p } : x) });
+  if (a === '1' || a === '১') { const n = prompt('নাম', c.name)?.trim(); if (n) put({ name: n }); }
+  if (a === '2' || a === '২') pick(img => put({ img }));
+  if ((a === '3' || a === '৩') && confirm('মুছবেন?')) save({ cats: cats().filter(x => x.id !== c.id) });
+}
+function ask(label, old, done) {
+  const v = prompt(label + ' (খালি রাখলে আগেরটা ফিরবে)', old);
+  if (v !== null) done(v.trim());
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!ed || t.closest('#edBar,.blk,.chips,nav [data-tab],#switch,#forgot')) return;
+  if (!t.closest('header') && t.closest(SKIP)) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t === logo) return pick(u => save({ logo: u }));
+  if (t.closest('header')) {
+    return t.closest('small') ? ask('স্লোগান', C.tag || DEF.tag, v => save({ tag: v }))
+      : ask('দোকানের নাম', C.shop || DEF.shop, v => save({ shop: v }));
+  }
+  const textMap = (key, now) => ask('লেখা', now, v => {
+    const m = { ...C.text }; if (v) m[key] = v; else delete m[key];
+    save({ text: m });
+  });
+  if (t.matches('input[placeholder]')) return textMap(t.dataset.o, t.placeholder);
+  if (t.id === 'hero') return pick(async (u, path) => {
+    const r = await db.from('settings').update({ banner: path }).eq('id', 1).select('id');
+    if (r.error || !r.data.length) return say('সেভ হয়নি।');
+    t.style.backgroundImage = `linear-gradient(90deg,#f1e9fff2 40%,#f1e9ff33),url("${u}")`;
+    bannerUrl = u; say('ব্যানার বদলেছে।');
+  });
+  const n = [...t.childNodes].find(x => x.nodeType === 3 && x.nodeValue.trim());
+  if (n && seen.get(n)) textMap(seen.get(n).orig.trim(), n.nodeValue.trim());
+}, true);
+
+const bar = el('div', ''); bar.id = 'edBar'; bar.hidden = true;
+const tools = el('div', ''); tools.hidden = true;
+const toggle = btn('✏️ এডিট মোড', () => {
+  ed = !ed; tools.hidden = !ed;
+  toggle.textContent = ed ? '✅ এডিট শেষ' : '✏️ এডিট মোড';
+  document.body.classList.toggle('ed', ed); apply();
+});
+const color = Object.assign(document.createElement('input'), { type: 'color', value: '#4c1dd9' });
+color.onchange = () => save({ color: color.value });
+tools.append(
+  btn('➕ ছবি/লেখা', () => { tab('home'); save({ blocks: [...(C.blocks || []), { text: 'নতুন লেখা', pos: 3 }] }); }),
+  btn('🎨 আগের রং', () => save({ color: '' }), 'alt'), color);
+bar.append(tools, toggle); document.body.append(bar);
+
+// লগইন পেজ এডিট করতে অ্যাডমিন লগইন অবস্থায় এই বাটন
+tools.append(btn('🔐 লগইন পেজ', () => { const a = $('auth'); a.hidden = !a.hidden; $('home').hidden = !a.hidden; }, 'alt'));
+
+new MutationObserver(() => bar.hidden = $('adminTab').hidden)
+  .observe($('adminTab'), { attributes: true, attributeFilter: ['hidden'] });
+bar.hidden = $('adminTab').hidden;
+
+apply();
+db.from('settings').select('content').eq('id', 1).maybeSingle().then(r => { C = r.data?.content || {}; apply(); });
+})();
+</script>
 </body>
 </html>
