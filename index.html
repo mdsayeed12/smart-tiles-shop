@@ -373,14 +373,31 @@ async function show() {
     }));
     if (mine && p.role === 'buyer') {
       const qty = input('পরিমাণ'), price = input('আপনার দর (টাকা)');
-      li.append(qty, price, btn('প্রস্তাব পাঠান', () =>
-        act(db.from('offers').insert({ product_id: x.id, qty: qty.value, price: price.value }), 'প্রস্তাব পাঠানো হয়েছে।')));
+      const addr = document.createElement('textarea');
+      const key = 'sts:' + user.id + ':address';
+      addr.placeholder = 'ডেলিভারি ঠিকানা: বাড়ি, রাস্তা, থানা, জেলা';
+      addr.rows = 2; addr.style.cssText = 'width:100%;box-sizing:border-box';
+      try { addr.value = JSON.parse(localStorage.getItem(key)) || ''; } catch {}
+      li.append(qty, price, addr, btn('প্রস্তাব পাঠান', async () => {
+        const a = addr.value.trim();
+        if (!(qty.value > 0 && price.value > 0)) return say('পরিমাণ ও দর লিখুন।');
+        if (!a) return say('ডেলিভারি ঠিকানা লিখুন।');
+        try { localStorage.setItem(key, JSON.stringify(a)); } catch {}
+        const row = { product_id: x.id, qty: qty.value, price: price.value };
+        let r = await db.from('offers').insert({ ...row, delivery_address: a });
+        let msg = 'প্রস্তাব পাঠানো হয়েছে।';
+        if (r.error && r.error.message.includes('delivery_address')) {
+          r = await db.from('offers').insert(row);
+          msg = 'প্রস্তাব গেছে, কিন্তু ঠিকানা যায়নি। দোকানে ফোন করে ঠিকানা জানান।';
+        }
+        await act(Promise.resolve(r), msg);
+      }));
     }
     return li;
   }));
   document.querySelectorAll('#list li').forEach(li => {
     const box = el('details', '');
-    box.append(el('summary', 'বিস্তারিত ও অপশন'), ...li.querySelectorAll(':scope > p, :scope > input, :scope > button, :scope > details'));
+    box.append(el('summary', 'বিস্তারিত ও অপশন'), ...li.querySelectorAll(':scope > p, :scope > input, :scope > textarea, :scope > button, :scope > details'));
     li.append(box);
   });
   filter();
@@ -496,10 +513,16 @@ const remove = async (table, id) => {
 };
 const orderRow = o => {
   const buyer = aData.u.find(u => u.id === o.buyer_id);
-  return box('li', '', person(o.products?.title || 'পণ্য',
+  const li = box('li', '', person(o.products?.title || 'পণ্য',
     o.qty + ' বর্গফুট, ' + new Date(o.created_at).toLocaleDateString('bn-BD') + (buyer ? ', ' + buyer.full_name : ''),
     box('div', '', el('b', taka(total(o))), badge(STATUS[o.status], o.status))),
     o.status === 'rejected' ? '' : sure('অর্ডার বাতিল করুন', () => act(db.rpc('admin_cancel_order', { p_id: o.id }), 'অর্ডার বাতিল হয়েছে।')));
+  const ship = el('div', '');
+  ship.style.cssText = 'font-size:14px;line-height:1.8;overflow-wrap:anywhere';
+  if (buyer?.phone) ship.append(Object.assign(el('a', '📞 ' + buyer.phone), { href: 'tel:' + buyer.phone }));
+  ship.append(el('div', '📍 ' + (o.delivery_address || 'ঠিকানা দেওয়া নেই') + (buyer?.district ? ' (জেলা: ' + buyer.district + ')' : '')));
+  li.append(ship);
+  return li;
 };
 function lists() {
   const f = $('ordFilter').value, pq = $('pFind').value.trim().toLowerCase(), uq = $('uFind').value.trim().toLowerCase();
@@ -587,8 +610,8 @@ function csv(name, rows) {
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$('oCsv').onclick = () => csv('orders.csv', [['তারিখ', 'পণ্য', 'ক্রেতা', 'পরিমাণ', 'মোট টাকা', 'অবস্থা'],
-  ...aData.o.map(o => [new Date(o.created_at).toLocaleDateString('en-GB'), o.products?.title, buyerName(o), o.qty, total(o), STATUS[o.status]])]);
+$('oCsv').onclick = () => csv('orders.csv', [['তারিখ', 'পণ্য', 'ক্রেতা', 'পরিমাণ', 'মোট টাকা', 'অবস্থা', 'ফোন', 'ঠিকানা'],
+  ...aData.o.map(o => [new Date(o.created_at).toLocaleDateString('en-GB'), o.products?.title, buyerName(o), o.qty, total(o), STATUS[o.status], aData.u.find(u => u.id === o.buyer_id)?.phone || '', o.delivery_address || ''])]);
 $('uCsv').onclick = () => csv('users.csv', [['নাম', 'দোকান', 'ফোন', 'জেলা', 'ধরন'],
   ...aData.u.map(u => [u.full_name, u.shop_name, u.phone, u.district, u.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা'])]);
 $('oFind').oninput = $('uRole').onchange = lists;
@@ -1022,7 +1045,7 @@ body.adm header>div{min-width:0;font-size:19px}
 #wel i{font-family:cursive;font-size:24px}#wel h2{max-width:62%;color:#17113a;line-height:1.25}#wel p{max-width:58%;font-size:13px}
 #dh h2{color:#17113a}
 [data-view=admin] .stats div{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:8px;align-content:center;align-items:center;min-height:104px;padding:12px 8px;background:#fff;color:#17113a;font-weight:600;isolation:isolate}
-[data-view=admin] .stats div::before{grid-row:span 2;width:44px;height:44px;margin:0;content:"";position:static;background:var(--ic) center/24px no-repeat,var(--c);box-shadow:0 6px 12px #0002}
+[data-view=admin] #stats.stats div::before{grid-row:span 2;width:44px;height:44px;margin:0;content:"";position:static;background:var(--ic) center/24px no-repeat,var(--c);box-shadow:0 6px 12px #0002}
 .stats div::after{content:"";position:absolute;right:0;bottom:0;width:65%;height:44px;z-index:-1;opacity:.28;background:var(--c);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2040%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%2040C20%2038%2030%2022%2048%2024S70%2028%2080%2014s14-8%2020-8v34z%27/%3E%3C/svg%3E") center/100% 100%;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%2040%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%2040C20%2038%2030%2022%2048%2024S70%2028%2080%2014s14-8%2020-8v34z%27/%3E%3C/svg%3E") center/100% 100%}
 .stats div:nth-child(1){--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20%3E%3Cpath%20d%3D%27M3%2017l6-6%204%204%208-8M15%207h6v6%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E")}
 .stats div:nth-child(2){--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20%3E%3Cpath%20d%3D%27M3%204h3l2%2011h10l3-8H7M9%2020h.1M17%2020h.1%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E")}
@@ -1048,10 +1071,10 @@ pane.append(b);
 <style>
 /* অর্ডার, পণ্য, ব্যবহারকারী, সেটিংস */
 body.adm header{border-bottom:4px solid #f5b301;border-radius:0 0 50% 50%/0 0 22px 22px}
-.hero{position:relative;min-height:96px;display:flex;flex-direction:column;justify-content:center;padding:14px 38% 14px 64px;border-radius:20px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M12%203l8%204v10l-8%204-8-4V7zM4%207l8%204%208-4M12%2011v10%27%20fill%3D%27none%27%20stroke%3D%27%234c1dd9%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") -999px 0 no-repeat,linear-gradient(110deg,#fff 45%,#e4daff);margin:0 0 12px}
-.hero::before{content:"";position:absolute;left:10px;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:12px;background:var(--ic) center/26px no-repeat,#4c1dd9}
-.hero::after{content:"";position:absolute;right:6px;bottom:6px;width:35%;max-width:230px;aspect-ratio:190/108;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20190%20108%27%3E%3Crect%20x%3D%2712%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%23f1eff5%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%2038%2054%29%27/%3E%3Crect%20x%3D%2750%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%232a2238%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%2076%2054%29%27/%3E%3Crect%20x%3D%2788%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%23ead7b5%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%20114%2054%29%27/%3E%3Crect%20x%3D%27126%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%23c68b55%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%20152%2054%29%27/%3E%3C/svg%3E") center/contain no-repeat}
-[data-view=admin] .hero h2{margin:0;font-size:20px;color:#17113a}.hero small{color:#5b5675}
+.admHero{position:relative;min-height:96px;display:flex;flex-direction:column;justify-content:center;padding:14px 38% 14px 64px;border-radius:20px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M12%203l8%204v10l-8%204-8-4V7zM4%207l8%204%208-4M12%2011v10%27%20fill%3D%27none%27%20stroke%3D%27%234c1dd9%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") -999px 0 no-repeat,linear-gradient(110deg,#fff 45%,#e4daff);margin:0 0 12px}
+.admHero::before{content:"";position:absolute;left:10px;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:12px;background:var(--ic) center/26px no-repeat,#4c1dd9}
+.admHero::after{content:"";position:absolute;right:6px;bottom:6px;width:35%;max-width:230px;aspect-ratio:190/108;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20190%20108%27%3E%3Crect%20x%3D%2712%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%23f1eff5%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%2038%2054%29%27/%3E%3Crect%20x%3D%2750%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%232a2238%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%2076%2054%29%27/%3E%3Crect%20x%3D%2788%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%23ead7b5%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%20114%2054%29%27/%3E%3Crect%20x%3D%27126%27%20y%3D%2728%27%20width%3D%2752%27%20height%3D%2752%27%20rx%3D%273%27%20fill%3D%27%23c68b55%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20transform%3D%27rotate%2845%20152%2054%29%27/%3E%3C/svg%3E") center/contain no-repeat}
+[data-view=admin] .admHero h2{margin:0;font-size:20px;color:#17113a}.admHero small{background:none;padding:0;color:#5b5675}
 [data-pane=ord]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M5%208h14l1%2013H4zM9%208V6a3%203%200%20016%200v2%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E")}
 [data-pane=prod]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M12%203l8%204v10l-8%204-8-4V7zM4%207l8%204%208-4M12%2011v10%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E")}
 [data-pane=ppl]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M12%203a9%209%200%20100%2018%209%209%200%20100-18M12%207v5l4%202%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E")}
@@ -1087,7 +1110,7 @@ const mk = (tag, props) => Object.assign(document.createElement(tag), props);
 const fab = q('#fab'); if (fab) view.append(fab);
 [['ord', 'অর্ডার ব্যবস্থাপনা', 'সহজে অর্ডার পরিচালনা করুন'], ['prod', 'পণ্য', 'আপনার টাইলস কালেকশন পরিচালনা করুন'], ['ppl', 'অনুমোদনের অপেক্ষায়', 'নতুন আবেদন যাচাই করুন'], ['web', 'ব্যানার ও ওয়েবসাইট', 'ব্যানার ও ওয়েবসাইটের লেখা বদলান']].forEach(([k, title, sub]) => {
   const h = q(`[data-pane=${k}] h2`); if (!h) return;
-  const box = mk('div', { className: 'hero' });
+  const box = mk('div', { className: 'admHero' });
   h.replaceWith(box); h.textContent = title; box.append(h, mk('small', { textContent: sub }));
 });
 
@@ -1123,6 +1146,125 @@ function decorate() {
 sel.onchange = decorate;
 const watch = new MutationObserver(decorate);
 view.querySelectorAll('ul').forEach(u => watch.observe(u, { childList: true }));
+})();
+</script>
+
+<style>
+/* কাস্টমার প্রোফাইল */
+[data-view=profile]{max-width:640px;margin:auto;padding-bottom:20px}
+#cusTop{display:flex;gap:14px;align-items:center;padding:16px;border-radius:24px;background:linear-gradient(120deg,#fff 55%,#ddd0ff);border-bottom:5px solid #f5b301;color:#17113a}
+#cusPic{position:relative;flex:none;width:92px;height:92px;border-radius:50%;border:4px solid #8b5cf6;background:#ede9fe center/cover;display:grid;place-items:center;font-size:34px;font-weight:700;color:#4c1dd9}
+#cusPic input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#cusPic:focus-within{outline:3px solid #f5b301}
+#cusPic::after{content:"✏️";position:absolute;right:-4px;bottom:0;background:#4c1dd9;border-radius:50%;padding:3px 6px;font-size:14px}
+#cusTop h2{margin:0;font-size:21px}#cusTop b{display:inline-block;background:#4c1dd9;color:#fff;border-radius:20px;padding:2px 12px;font-size:13px}#cusTop p{margin:4px 0 0;font-size:14px}
+.cus{display:block;width:100%;box-sizing:border-box;margin:10px 0;background:#fff;color:#17113a;border:1px solid #e4defa;border-radius:18px;box-shadow:0 4px 12px #2a0b8f0f;text-align:left}
+.cus>summary,button.cus{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;list-style:none;font-size:16px;font-weight:700}
+.cus>summary::-webkit-details-marker{display:none}
+.cus i{font-style:normal;font-size:28px}.cus small{display:block;font-weight:400;color:#5b5675}
+.cus>summary::after,button.cus::after{content:"›";margin-left:auto;font-size:28px;color:#2a0b8f}
+.cus[open]>summary::after{rotate:90deg}
+.cus>div{padding:0 16px 14px}.cus input:not([type=checkbox]),.cus textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border:1px solid #d9d2f5;border-radius:12px;font:inherit}
+[data-view=profile] #out{width:100%;margin-top:10px;padding:16px;border-radius:24px;background:#ffe4ec;color:#e11d60;border:1px solid #f9a8c4;font-weight:700;font-size:17px}
+.heart{width:auto;float:right;background:#fff;color:#e11d60;border:1px solid #f9a8c4;border-radius:30px;padding:6px 12px}
+</style>
+<script>
+(() => {
+if (!db) return;
+const view = document.querySelector('[data-view=profile]');
+const mk = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let uid = '';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('sts:' + uid + ':' + k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem('sts:' + uid + ':' + k, JSON.stringify(v)); return true; } catch { say('এই ফোনে সংরক্ষণ করা গেল না।'); return false; } };
+const head = (icon, title, sub) => [mk('i', { textContent: icon }), mk('span', {}, title, mk('small', { textContent: sub }))];
+const row = (icon, title, sub, ...kids) => { const body = mk('div', {}, ...kids); const d = mk('details', { className: 'cus' }, mk('summary', {}, ...head(icon, title, sub)), body); d.body = body; return d; };
+
+const file = mk('input', { type: 'file', accept: 'image/*', ariaLabel: 'ছবি বদলান' });
+const letter = mk('span', {}), pic = mk('div', { id: 'cusPic' }, letter, file);
+const role = mk('b', {}), phone = mk('p', {}), place = mk('p', {});
+const top = mk('div', { id: 'cusTop' }, pic, mk('div', {}, $('hello'), role, phone, place));
+
+const wishBox = mk('div', {}), money = mk('div', {});
+const address = mk('textarea', { rows: 3, placeholder: 'বাড়ি, রাস্তা, থানা, জেলা' });
+const keep = mk('button', { type: 'button', textContent: 'ঠিকানা সংরক্ষণ করুন', onclick: () => { if (save('address', address.value.trim())) say('ঠিকানা এই ফোনে সংরক্ষণ হয়েছে।'); } });
+const help = mk('div', {});
+const notice = mk('input', { type: 'checkbox', onchange: () => { save('notice', notice.checked); $('notices').hidden = !notice.checked; } });
+const wallet = row('💳', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও পেমেন্ট নম্বর', money, $('pay'));
+const support = row('🎧', 'সহায়তা', 'যোগাযোগ করুন', help);
+const wish = row('❤️', 'পছন্দের তালিকা', 'আপনার পছন্দের টাইলস', wishBox);
+view.prepend(top, $('state'), $('verify'), $('upload'),
+  mk('button', { type: 'button', className: 'cus', onclick: () => tab('orders') }, ...head('🛍️', 'আমার অর্ডার', 'অর্ডার দেখুন ও অবস্থা জানুন')),
+  row('👤', 'আমার প্রোফাইল', 'নাম, ফোন, দোকান ও জেলা', $('edit')),
+  wish, wallet,
+  row('📍', 'আমার ঠিকানা', 'অর্ডারের সময় এই ঠিকানা বসে যাবে', address, keep),
+  support,
+  row('🔔', 'নোটিফিকেশন সেটিংস', 'নোটিশ দেখা নিয়ন্ত্রণ', mk('label', {}, notice, ' হোম পেজে নোটিশ দেখাও')),
+  row('🛡️', 'গোপনীয়তা ও নিরাপত্তা', 'পাসওয়ার্ড বদলান', $('newpass'), $('setpass')),
+  $('out'));
+
+function drawWish() {
+  const list = load('wish', []);
+  wishBox.replaceChildren(...(list.length ? list.map(w => mk('p', {}, w.name + ' ', mk('button', { type: 'button', className: 'heart', textContent: 'সরান', onclick: () => toggle(w) }))) : [mk('p', { textContent: 'টাইলসের পাশে ♡ চাপলে এখানে জমা হবে।' })]));
+  document.querySelectorAll('#list .heart').forEach(b => b.textContent = list.some(w => w.key === b.dataset.key) ? '♥ পছন্দে আছে' : '♡ পছন্দ');
+}
+function toggle(w) {
+  const list = load('wish', []);
+  save('wish', list.some(x => x.key === w.key) ? list.filter(x => x.key !== w.key) : [...list, w]);
+  drawWish();
+}
+function hearts() {
+  if (!uid) return;
+  document.querySelectorAll('#list > li[data-text]').forEach(li => {
+    if (li.querySelector('.heart')) return;
+    const w = { key: li.dataset.text, name: li.querySelector('span')?.textContent || li.dataset.text };
+    const b = mk('button', { type: 'button', className: 'heart', onclick: () => toggle(w) });
+    b.dataset.key = w.key;
+    li.append(b);
+  });
+  drawWish();
+}
+new MutationObserver(hearts).observe($('list'), { childList: true });
+
+wallet.addEventListener('toggle', async () => {
+  if (!wallet.open || !uid) return;
+  const r = await db.from('offers').select('*, products(title)').eq('buyer_id', uid).eq('status', 'accepted').order('created_at', { ascending: false });
+  if (r.error) return money.replaceChildren('তথ্য আনা যায়নি। আবার খুলুন।');
+  money.replaceChildren(mk('p', { textContent: 'নিশ্চিত অর্ডারের মোট: ' + taka(r.data.reduce((t, x) => t + total(x), 0)) }),
+    ...r.data.map(x => mk('p', { textContent: (x.products?.title || 'পণ্য') + ', ' + new Date(x.created_at).toLocaleDateString('bn-BD') + ': ' + taka(total(x)) })));
+});
+support.addEventListener('toggle', () => help.replaceChildren($('contactBox').textContent.trim() || 'যোগাযোগের তথ্য এখনো যোগ করা হয়নি।'));
+
+file.onchange = async () => {
+  if (!file.files[0] || !uid) return;
+  try {
+    const img = await createImageBitmap(file.files[0]);
+    const c = mk('canvas', { width: 200, height: 200 }), n = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 200, 200);
+    const url = c.toDataURL('image/jpeg', .85);
+    if (save('pic', url)) showPic(url);
+  } catch { say('ছবিটি খোলা যায়নি।'); }
+};
+function showPic(url) { pic.style.backgroundImage = url ? `url("${url}")` : ''; letter.hidden = !!url; }
+
+async function fill() {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return;
+  uid = user.id;
+  const { data: p } = await db.from('profiles').select().eq('id', uid).maybeSingle();
+  if (!p) return;
+  letter.textContent = (p.full_name || '?').trim().charAt(0);
+  role.textContent = p.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা';
+  phone.textContent = '📞 ' + (p.phone || 'দেওয়া নেই');
+  place.textContent = '📍 ' + (p.district || 'দেওয়া নেই');
+  ['full_name', 'phone', 'shop_name', 'district'].forEach(k => { const f = $('edit').elements[k]; if (!f.value) f.value = p[k] || ''; });
+  showPic(load('pic', ''));
+  address.value = load('address', '');
+  notice.checked = load('notice', true);
+  $('notices').hidden = !notice.checked;
+  hearts();
+}
+new MutationObserver(fill).observe($('hello'), { childList: true });
+fill();
 })();
 </script>
 </body>
