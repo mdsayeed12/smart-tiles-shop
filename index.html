@@ -249,8 +249,8 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   <button type="button" id="balBtn" class="cus" hidden><span>My Balance<small id="balNum">…</small></span></button>
   <div id="money" hidden>
     <div id="myPoints" class="card"></div>
-    <details class="box"><summary>➕ ডিপোজিট</summary><div id="depBox"></div></details>
-    <details class="box"><summary>➖ উইথড্র</summary><div id="wdBox"></div></details>
+    <details class="box"><summary><i>＋</i><span>ডিপোজিট<small>টাকা পাঠিয়ে পয়েন্ট নিন</small></span></summary><div id="depBox"></div></details>
+    <details class="box"><summary><i>↑</i><span>উইথড্র<small>পয়েন্ট তুলে টাকা নিন</small></span></summary><div id="wdBox"></div></details>
   </div>
   <form id="edit"><h3>প্রোফাইল বদলান</h3>
     <input name="full_name" placeholder="নাম" required><input name="phone" placeholder="ফোন" required>
@@ -621,14 +621,14 @@ async function withdrawBox(parent, bal) {
   if (k.error) return parent.append(el('p', 'উইথড্র এখনো চালু হয়নি।'));
   const locked = k.data.reduce((a, x) => a + Number(x.amount), 0), can = Math.max(0, bal - locked);
   parent.append(el('p', 'তোলা যাবে: ' + can.toLocaleString('bn-BD') + ' পয়েন্ট। বোনাস ' + locked.toLocaleString('bn-BD') + ' পয়েন্ট শুধু অর্ডারে ব্যবহার হবে।'));
-  const amt = input('কত পয়েন্ট তুলবেন'), num = Object.assign(el('input', ''), { type: 'tel', placeholder: 'বিকাশ/নগদ নম্বর' });
-  const how = el('select', '');
-  how.append(el('option', 'বিকাশ'), el('option', 'নগদ'));
-  parent.append(el('h3', 'উইথড্র'), amt, how, num, btn('উইথড্র অনুরোধ পাঠান', () => {
+  const amt = input('কত পয়েন্ট তুলবেন'), num = Object.assign(el('input', ''), { type: 'tel', placeholder: 'আপনার বিকাশ/নগদ নম্বর' });
+  const quick = chips([...[100, 500, 1000].filter(n => n <= can).map(n => [n.toLocaleString('bn-BD'), n]), ...(can > 0 ? [['সব', can]] : [])], v => amt.value = v);
+  const how = chips(WAYS.slice(0, 2));
+  parent.append(el('h3', 'পয়েন্ট সিলেক্ট করুন'), quick, amt, el('h3', 'কোথায় টাকা নেবেন?'), how, num, btn('উইথড্র অনুরোধ পাঠান', () => {
     const v = Number(amt.value);
-    if (!(v > 0) || v > can || !num.value.trim()) return say('সঠিক পরিমাণ ও নম্বর দিন।');
+    if (!(v > 0) || v > can || !how.value || !num.value.trim()) return say('পয়েন্ট, মাধ্যম ও নম্বর দিন।');
     act(db.rpc('request_withdraw', { p_amount: v, p_method: how.value, p_number: num.value }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
-  }), ...r.data.map(w => el('p', taka(w.amount) + ' (' + w.method + '): ' + WD[w.status])));
+  }, 'go'), ...r.data.map(w => el('p', taka(w.amount) + ' (' + w.method + '): ' + WD[w.status])));
 }
 async function adminWithdraws(sellers) {
   const r = await db.from('withdrawals').select().eq('status', 'pending').order('id');
@@ -683,21 +683,40 @@ async function adminBalances() {
   find.oninput = () => rows.forEach(li => li.hidden = !li.dataset.find.includes(find.value.trim().toLowerCase()));
   card.replaceChildren(el('h3', 'সব বিক্রেতার পয়েন্ট'), find, ...empty(rows));
 }
+const chips = (items, onPick) => {
+  const box = el('div', ''); box.className = 'chips'; box.value = '';
+  items.forEach(([label, value, color]) => {
+    const b = btn(label, () => {
+      box.value = value;
+      [...box.children].forEach(c => c.classList.toggle('on', c === b));
+      onPick?.(value);
+    });
+    b.translate = false; if (color) b.style.setProperty('--c', color);
+    box.append(b);
+  });
+  return box;
+};
+const WAYS = [['বিকাশ', 'বিকাশ', '#d12068'], ['নগদ', 'নগদ', '#d9480f'], ['রকেট', 'রকেট', '#7b2d8e']];
 async function depositBox(parent, uid) {
-  const [c, r, k] = await Promise.all([
+  const [c, r] = await Promise.all([
     db.from('app_config').select('deposit_number').eq('id', 1).maybeSingle(),
-    db.from('deposits').select().eq('seller_id', uid).order('id', { ascending: false }).limit(5),
-    db.rpc('seller_credit', { s: uid })]);
-  if (c.error || r.error || k.error) return;
+    db.from('deposits').select().eq('seller_id', uid).order('id', { ascending: false }).limit(5)]);
+  if (c.error || r.error) return parent.replaceChildren(el('p', 'ডিপোজিট লোড হয়নি: ' + (c.error || r.error).message));
+  const no = c.data?.deposit_number;
   const amt = input('কত টাকা পাঠিয়েছেন'), trx = Object.assign(el('input', ''), { placeholder: 'TrxID' });
-  const how = el('select', '');
-  how.append(el('option', 'বিকাশ'), el('option', 'নগদ'));
-  parent.append(el('p', 'ভালো রেটিংয়ের বাড়তি অর্ডার সুযোগ বাকি: ' + Number(k.data).toLocaleString('bn-BD') + 'টি'),
-    el('h3', 'ডিপোজিট'), el('p', c.data?.deposit_number ? 'এই নম্বরে টাকা পাঠান: ' + c.data.deposit_number : 'ডিপোজিট নম্বর এখনো দেওয়া হয়নি।'),
-    how, amt, trx, btn('ডিপোজিট অনুরোধ পাঠান', () => {
-      if (!(amt.value > 0) || !trx.value.trim()) return say('পরিমাণ ও TrxID দিন।');
-      act(db.rpc('request_deposit', { p_amount: Number(amt.value), p_method: how.value, p_trx: trx.value }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
-    }), ...r.data.map(d => el('p', taka(d.amount) + ' (' + d.trx + '): ' + ({ pending: 'অপেক্ষমাণ', paid: 'পয়েন্ট যোগ হয়েছে', rejected: 'বাতিল' })[d.status])));
+  const num = el('b', no || ''), hint = el('small', ''), card = el('div', '');
+  card.className = 'payNo'; card.hidden = true;
+  card.append(hint, num, btn('নম্বর কপি করুন', () => navigator.clipboard.writeText(no).then(() => say('নম্বর কপি হয়েছে।'), () => say('নম্বরটি চেপে ধরে কপি করুন।'))));
+  const how = chips(WAYS, v => {
+    if (!no) return say('ডিপোজিট নম্বর এখনো দেওয়া হয়নি।');
+    hint.textContent = v + ' থেকে এই নম্বরে টাকা পাঠান'; card.hidden = false;
+  });
+  parent.replaceChildren(el('h3', 'কোন মাধ্যমে টাকা পাঠাবেন?'), how, card, amt, trx,
+    btn('ডিপোজিট অনুরোধ পাঠান', () => {
+      if (!no || !how.value || !(amt.value > 0) || !trx.value.trim()) return say('মাধ্যম, পরিমাণ ও TrxID দিন।');
+      act(db.rpc('request_deposit', { p_amount: Number(amt.value), p_method: how.value, p_trx: trx.value.trim() }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
+    }, 'go'),
+    ...r.data.map(d => el('p', taka(d.amount) + ' (' + d.trx + '): ' + ({ pending: 'অপেক্ষমাণ', paid: 'পয়েন্ট যোগ হয়েছে', rejected: 'বাতিল' })[d.status])));
 }
 async function adminDeposits(sellers, number) {
   const r = await db.from('deposits').select().eq('status', 'pending').order('id');
@@ -718,7 +737,12 @@ async function sellerPoints(uid) {
   const [t, w] = await Promise.all([
     db.from('commission_tiers').select().order('min_amount'),
     db.from('wallet_txns').select('amount').eq('seller_id', uid)]);
-  if (t.error || w.error) return;
+  if (t.error || w.error) {
+    panel('myPoints', $('pay')).replaceChildren(el('b', 'পয়েন্টের হিসাব লোড হয়নি'), el('p', (w.error || t.error).message));
+    $('depBox').replaceChildren(); await depositBox($('depBox'), uid);
+    $('wdBox').replaceChildren(el('p', 'আগে পয়েন্টের হিসাব লোড হতে হবে।'));
+    return;
+  }
   const bal = w.data.reduce((a, x) => a + Number(x.amount), 0);
   const now = t.data.map(tierText).join('\n') || 'এখন কোনো কমিশন নেই';
   const key = 'sts:' + uid + ':rates';
@@ -1588,7 +1612,7 @@ const cards = PAY.map(([k, name, color, d]) => {
   return b;
 });
 const labelCards = () => cards.forEach((c, i) => c.querySelector('em').textContent = payForm.elements[PAY[i][0]].value ? 'বদলান ✓' : 'যোগ করুন +');
-const pms = mk('div', { className: 'pms' }, ...cards);
+const pms = mk('div', { className: 'pms', translate: false }, ...cards);
 const acc = mk('button', { type: 'button', className: 'acc', ariaExpanded: 'true', innerHTML: icon('M4 7h15v13H4zM4 7l11-4v4M19 11h-5v5h5') + '<span>পেমেন্ট অপশন সমূহ</span>' });
 acc.onclick = () => { const open = acc.ariaExpanded !== 'true'; acc.ariaExpanded = String(open); pms.hidden = !open; payForm.style.display = open ? '' : 'none'; };
 const statusBox = mk('div', {});
@@ -1757,15 +1781,25 @@ new MutationObserver(() => { const n = orders.textContent.match(/\((\d+)\)/)?.[1
 </script>
 <style>
 #balBtn[hidden]{display:none}
-#money .box{margin-top:10px}
-#money summary{padding:16px;font-weight:700;color:#2a0b8f;cursor:pointer}
-#money details>div{padding:0 14px 14px}
-#money input,#money select{width:100%;box-sizing:border-box;margin:6px 0}
-#rules{width:min(92vw,520px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:18px;background:#fff;color:#17113a;line-height:1.7}
-#rules::backdrop{background:#000a}
-#rules h2,#rules h3{margin:8px 0}
-#rules li{margin-bottom:6px}
-#rules button{width:100%;padding:12px;border:0;border-radius:12px;background:#4c1dd9;color:#fff}
+#money .box{margin-top:12px}
+#money #myPoints{background:linear-gradient(135deg,#2a0b8f,#5b21d6);color:#fff;border:2px solid #ffd76a;border-radius:22px;padding:18px}
+#money #myPoints>b{display:block;font-size:22px;color:#ffd76a}
+#money summary{display:flex;align-items:center;gap:14px;padding:14px;list-style:none;font-weight:700;font-size:18px;color:#2a0b8f;cursor:pointer;background:linear-gradient(#fff,#f1ecff)}
+#money summary::-webkit-details-marker{display:none}
+#money summary i{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:17px;border:2px solid #ffd76a;background:linear-gradient(145deg,#7c3aed,#2a0b8f);color:#fff;font-style:normal;font-size:26px;box-shadow:0 8px 16px #4c1dd959}
+#money summary small{display:block;font-size:12px;font-weight:400;color:#6b6884}
+#money summary::after{content:"";margin-left:auto;width:9px;height:9px;border:solid #4c1dd9;border-width:0 2.5px 2.5px 0;rotate:45deg}
+#money [open]>summary::after{rotate:225deg}
+#money details>div{padding:4px 14px 16px;color:#17113a}
+#money h3{margin:14px 0 8px;font-size:15px;color:#2a0b8f}
+#money input{width:100%;box-sizing:border-box;margin:6px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:14px;background:#fff;color:#17113a;font-size:16px}
+.chips{display:flex;gap:8px}
+.chips button{flex:1;min-width:0;margin:0;padding:12px 4px;border:1.5px solid #e4dcfb;border-radius:14px;background:#fff;color:var(--c,#2a0b8f);font-weight:700}
+.chips button.on{background:var(--c,#4c1dd9);border-color:#ffd76a;color:#fff}
+.payNo{margin:10px 0;padding:16px;text-align:center;border-radius:18px;border:2px dashed #7c3aed;background:#f4f0ff}
+.payNo b{display:block;margin:6px 0;font-size:26px;color:#2a0b8f;user-select:all}
+.payNo button{width:auto;margin:0;padding:8px 18px;border:0;border-radius:20px;background:#4c1dd9;color:#fff}
+#money button.go{width:100%;margin:12px 0 4px;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#3b12b9);color:#fff;font-weight:700;font-size:16px}
 </style>
 <button type="button" id="rulesBtn" class="cus"><i>📜</i><span>নিয়ম<small>ক্রেতা ও বিক্রেতার নিয়ম</small></span></button>
 <dialog id="rules">
