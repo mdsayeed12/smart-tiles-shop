@@ -262,7 +262,7 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   </div>
   <div data-view="admin" hidden>
     <div class="aside"><button type="button" data-go="dash" data-i="📊">ড্যাশবোর্ড</button><button type="button" data-go="ord" data-i="🧾">অর্ডার</button><button type="button" data-go="prod" data-i="📦">পণ্য</button><button type="button" data-go="ppl" data-i="👥">ব্যবহারকারী</button><button type="button" data-go="web" data-i="⚙️">সেটিংস</button><button type="button" id="leave" data-i="🏠">সাইটে ফিরুন</button></div>
-    <section data-pane="dash"><h2>ড্যাশবোর্ড</h2><button type="button" class="tool" id="refresh">🔄 তথ্য রিফ্রেশ করুন</button><button type="button" class="moneyGo" data-go="money">💰 ডিপোজিট ও উইথড্র <small>অনুরোধ, পয়েন্ট যোগ ও কাটা</small></button><button type="button" class="moneyGo" data-go="uid">🔎 UID দিয়ে খুঁজুন <small>প্রোফাইলসহ সব তথ্য</small></button><div id="todo"></div><div id="stats" class="stats"></div>
+    <section data-pane="dash"><h2>ড্যাশবোর্ড</h2><button type="button" class="tool" id="refresh">🔄 তথ্য রিফ্রেশ করুন</button><button type="button" class="moneyGo" data-go="money">💰 ডিপোজিট ও উইথড্র <small>অনুরোধ, পয়েন্ট যোগ ও কাটা</small></button><button type="button" class="moneyGo" data-go="uid">🔎 UID দিয়ে খুঁজুন <small>প্রোফাইলসহ সব তথ্য</small></button><button type="button" class="moneyGo" data-go="rul" id="rulGo">📜 নিয়ম যোগ করুন <small>ক্রেতা ও বিক্রেতার নিয়ম</small></button><div id="todo"></div><div id="stats" class="stats"></div>
       <div class="card"><h3>গত ৭ দিনের নিশ্চিত বিক্রি</h3><div id="chart" class="chart"></div></div>
       <div class="card"><h3>সবচেয়ে বেশি বিক্রি</h3><ul id="top"></ul></div>
       <div class="card"><h3>সাম্প্রতিক অর্ডার</h3><ul id="recent"></ul></div>
@@ -276,6 +276,14 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   <button type="button" class="tool" data-go="dash">‹ ড্যাশবোর্ড</button>
   <input id="uidQ" type="search" placeholder="UID, ফোন বা নাম লিখুন"><button type="button" class="moneyGo" id="uidGo">খুঁজুন</button>
   <div id="uidOut"></div>
+</section>
+<section data-pane="rul" id="rPane" hidden>
+  <button type="button" class="tool" data-go="dash">‹ ড্যাশবোর্ড</button>
+  <div class="uc"><h3>📜 নতুন নিয়ম লিখুন</h3>
+    <select id="rSide"><option value="buyer">ক্রেতার নিয়ম</option><option value="seller">বিক্রেতার নিয়ম</option></select>
+    <textarea id="rText" rows="4" placeholder="নিয়মটি এখানে লিখুন"></textarea>
+    <button type="button" class="moneyGo" id="rAdd">➕ নিয়ম যোগ করুন</button></div>
+  <div id="rList"></div>
 </section>
 <section data-pane="ord"><h2>অর্ডার</h2><input id="oFind" type="search" placeholder="পণ্য বা ক্রেতার নাম"><button type="button" class="tool" id="oCsv">⬇️ অর্ডার রিপোর্ট (CSV)</button><div id="ordTabs"></div><select id="ordFilter"><option value="">সব অবস্থা</option><option value="pending">অপেক্ষমাণ</option><option value="countered">পাল্টা প্রস্তাব</option><option value="accepted">নিশ্চিত</option><option value="rejected">বাতিল</option></select><ul id="aOrders"></ul></section>
     <section data-pane="prod"><h2>পণ্য</h2><input id="pFind" type="search" placeholder="পণ্য খুঁজুন"><ul id="aProducts"></ul></section>
@@ -677,7 +685,7 @@ async function adminBalances() {
   const r = await db.rpc('admin_balances');
   const card = panel('aBalances', document.querySelector('[data-pane="dash"]'));
   if (r.error) return card.replaceChildren(el('p', 'আগে admin.sql চালান।'));
-  const find = Object.assign(el('input', ''), { type: 'search', placeholder: 'নাম, ফোন বা আইডি দিয়ে খুঁজুন' });
+  const find = Object.assign(el('input', ''), { type: 'search', placeholder: 'UID, ফোন বা নাম দিয়ে খুঁজুন' });
   const rows = r.data.map(u => {
     const li = el('li', '');
     const amt = input('পয়েন্ট');
@@ -687,23 +695,28 @@ async function adminBalances() {
       if (!confirm(u.name + ': ' + v + ' পয়েন্ট ' + (sign > 0 ? 'যোগ' : 'কাটা') + ' হবে?')) return;
       act(db.rpc('admin_adjust', { p_id: u.id, p_amount: sign * v }), 'সম্পন্ন হয়েছে।');
     };
-    li.dataset.find = [u.name, u.phone, u.id].join(' ').toLowerCase();
-    li.append(el('b', u.name + ' (' + u.phone + '): ' + Number(u.balance).toLocaleString('bn-BD') + ' পয়েন্ট'), amt,
+    const code = 'STS-' + u.id.replace(/-/g, '').slice(0, 8).toUpperCase();
+    li.dataset.find = [u.name, u.phone, u.id, code].join(' ').toLowerCase();
+    li.append(el('b', u.name + ' (' + u.phone + '): ' + Number(u.balance).toLocaleString('bn-BD') + ' পয়েন্ট'), el('small', '🪙 UID: ' + code), amt,
       btn('➕ পয়েন্ট যোগ করুন', () => change(1), 'mAdd'), btn('➖ পয়েন্ট কেটে নিন', () => change(-1), 'danger mCut'));
     return li;
   });
   find.oninput = () => rows.forEach(li => li.hidden = !li.dataset.find.includes(find.value.trim().toLowerCase()));
-  card.replaceChildren(el('h3', 'সব বিক্রেতার পয়েন্ট'), find, ...empty(rows));
+  card.replaceChildren(el('h3', '💸 বিক্রেতাকে পয়েন্ট পাঠান'), el('p', 'বিক্রেতাকে খুঁজুন, পরিমাণ লিখুন, তারপর সবুজ বাটন চাপুন।'), find, ...empty(rows));
 }
+const payNums = raw => {
+  try { const o = JSON.parse(raw); if (o && typeof o === 'object') return o; } catch {}
+  return raw ? { 'বিকাশ': raw, 'নগদ': raw, 'রকেট': raw } : {};
+};
 const chips = (items, onPick) => {
-  const box = el('div', ''); box.className = 'chips'; box.value = '';
+  const box = el('div', ''); box.className = 'pick'; box.value = '';
   items.forEach(([label, value, color]) => {
     const b = btn(label, () => {
       box.value = value;
       [...box.children].forEach(c => c.classList.toggle('on', c === b));
       onPick?.(value);
     });
-    b.translate = false; if (color) b.style.setProperty('--c', color);
+    b.translate = false; if (color) { b.style.setProperty('--c', color); b.className = 'way'; b.dataset.ch = label[0]; }
     box.append(b);
   });
   return box;
@@ -714,7 +727,7 @@ async function depositBox(parent, uid) {
     db.from('app_config').select('deposit_number').eq('id', 1).maybeSingle(),
     db.from('deposits').select().eq('seller_id', uid).order('id', { ascending: false }).limit(5)]);
   const err = c.error || r.error;
-  const no = c.data?.deposit_number, key = 'sts:dep:' + uid;
+  const nos = payNums(c.data?.deposit_number), key = 'sts:dep:' + uid;
   let d = {};
   try { d = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
   const keep = () => { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch {} };
@@ -732,14 +745,14 @@ async function depositBox(parent, uid) {
       sender.oninput = () => { d.sender = sender.value; keep(); };
       form.replaceChildren(el('h3', '১. মাধ্যম বেছে নিন'), how, el('h3', '২. কত পয়েন্ট? (১ পয়েন্ট = ১ টাকা)'), quick, amt,
         el('h3', '৩. আপনার নম্বর'), sender, btn('কনফার্ম করুন', () => {
-          if (!no) return say('ডিপোজিট নম্বর এখনো দেওয়া হয়নি।');
+          if (how.value && !nos[how.value]) return say(how.value + ' নম্বর এখনো দেওয়া হয়নি।');
           if (!how.value || !(Number(amt.value) > 0) || !/^01\d{9,10}$/.test(sender.value.trim())) return say('মাধ্যম, পয়েন্ট ও সঠিক নম্বর (ইংরেজি সংখ্যায়) দিন।');
           d = { way: how.value, amt: amt.value, sender: sender.value.trim(), ok: true }; keep(); say(''); draw();
         }, 'go'));
     } else {
       const card = el('div', ''); card.className = 'payNo';
-      card.append(el('small', d.way + ' থেকে ' + taka(d.amt) + ' পাঠান এই নম্বরে'), el('b', no),
-        btn('নম্বর কপি করুন', () => navigator.clipboard.writeText(no).then(() => say('নম্বর কপি হয়েছে।'), () => say('নম্বরটি চেপে ধরে কপি করুন।'))));
+      card.append(el('small', d.way + ' থেকে ' + taka(d.amt) + ' পাঠান এই নম্বরে'), el('b', nos[d.way] || 'নম্বর দেওয়া হয়নি'),
+        btn('নম্বর কপি করুন', () => navigator.clipboard.writeText(nos[d.way] || '').then(() => say('নম্বর কপি হয়েছে।'), () => say('নম্বরটি চেপে ধরে কপি করুন।'))));
       const trx = Object.assign(el('input', ''), { placeholder: 'ট্রানজ্যাকশন আইডি (TrxID)' });
       form.replaceChildren(card, el('h3', 'টাকা পাঠানোর পর TrxID দিন'), trx, btn('জমা দিন', () => {
         const t = trx.value.trim();
@@ -760,9 +773,10 @@ async function adminDeposits(sellers, number) {
   const r = await db.from('deposits').select().eq('status', 'pending').order('id');
   const card = panel('aDeposits', document.querySelector('[data-pane="dash"]'));
   if (r.error) return card.replaceChildren(el('p', 'আগে deposit.sql চালান।'));
-  const num = Object.assign(el('input', ''), { type: 'tel', placeholder: 'আপনার বিকাশ/নগদ নম্বর', value: number || '' });
-  card.replaceChildren(el('h3', 'ডিপোজিট নম্বর'), num,
-    btn('নম্বর সংরক্ষণ করুন', () => act(db.from('app_config').update({ deposit_number: num.value.trim() }).eq('id', 1), 'সংরক্ষণ হয়েছে।')),
+  const saved = payNums(number);
+  const fields = WAYS.map(([name]) => [name, Object.assign(el('input', ''), { type: 'tel', placeholder: name + ' নম্বর লিখুন', value: saved[name] || '' })]);
+  card.replaceChildren(el('h3', 'ডিপোজিট নম্বর'), ...fields.flatMap(([name, f], i) => { const t = el('span', (i + 1).toLocaleString('bn-BD') + '. ' + name + ' নম্বর'); t.className = 'numRow'; return [t, f]; }),
+    btn('তিনটি নম্বর সংরক্ষণ করুন', () => act(db.from('app_config').update({ deposit_number: JSON.stringify(Object.fromEntries(fields.map(([n, f]) => [n, f.value.trim()]))) }).eq('id', 1), 'সংরক্ষণ হয়েছে।')),
     el('h3', 'ডিপোজিট অনুরোধ'), ...empty(r.data.map(d => {
       const u = sellers.find(u => u.id === d.seller_id);
       const li = el('li', (u?.shop_name || u?.full_name || 'বিক্রেতা') + ': ' + taka(d.amount) + ', ' + d.method + (d.sender ? ', যে নম্বর থেকে: ' + d.sender : '') + ', TrxID ' + d.trx + ' ');
@@ -1769,7 +1783,7 @@ fill();
 </script>
 <style>
 /* প্রিমিয়াম বাটন */
-body main button:not(.cus,.pm,.acc,.heart,.alt,.danger,.tool,.chips *,nav *,.aside *,.pgHead *,#range *,#ordTabs *,#quick *,.secRow *){background:linear-gradient(135deg,#6d28f5,#4c1dd9 55%,#2f0f9e);color:#fff;border:1px solid #7c4dff;border-radius:16px;font-weight:700;box-shadow:inset 0 1px 0 #ffffff4d,0 8px 18px #4c1dd938}
+body main button:not(.cus,.pm,.acc,.heart,.alt,.danger,.tool,.chips *,.pick *,nav *,.aside *,.pgHead *,#range *,#ordTabs *,#quick *,.secRow *){background:linear-gradient(135deg,#6d28f5,#4c1dd9 55%,#2f0f9e);color:#fff;border:1px solid #7c4dff;border-radius:16px;font-weight:700;box-shadow:inset 0 1px 0 #ffffff4d,0 8px 18px #4c1dd938}
 body main button.alt{background:linear-gradient(#fff,#f3efff);color:#4c1dd9;border:1.5px solid #cbbdfa;border-radius:16px;box-shadow:0 4px 12px #2a0b8f12}
 body main button.danger{border-radius:16px;box-shadow:0 4px 12px #b91c1c14}
 body button{transition:transform .12s,filter .12s;-webkit-tap-highlight-color:transparent}
@@ -1842,9 +1856,12 @@ new MutationObserver(() => { const n = orders.textContent.match(/\((\d+)\)/)?.[1
 .mf{color:#17113a}
 .mf h3{margin:14px 0 8px;font-size:15px;color:#2a0b8f}
 .mf input{width:100%;box-sizing:border-box;margin:6px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:14px;background:#fff;color:#17113a;font-size:16px}
-.chips{display:flex;gap:8px}
-.chips button{flex:1;min-width:0;margin:0;padding:12px 4px;border:1.5px solid #e4dcfb;border-radius:14px;background:#fff;color:var(--c,#2a0b8f);font-weight:700}
-.chips button.on{background:var(--c,#4c1dd9);border-color:#ffd76a;color:#fff}
+.pick{display:flex;flex-wrap:wrap;gap:10px}
+.pick button,.pick button.on{flex:1 1 68px;min-width:0;margin:0;padding:14px 4px 10px;border:1.5px solid #e4dcfb;border-radius:18px;background:#fff;color:#2a0b8f;font-weight:700;font-size:15px;box-shadow:0 8px 16px #2a0b8f17}
+.pick button::before{content:"";display:block;width:48px;height:48px;margin:0 auto 8px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2730%27%20fill%3D%27%23f5a800%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2723%27%20fill%3D%27%23ffd84d%27%20stroke%3D%27%23fff3b0%27%20stroke-width%3D%273%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2745%27%20font-size%3D%2736%27%20font-weight%3D%27bold%27%20text-anchor%3D%27middle%27%20fill%3D%27%23a86a00%27%3E%E0%A7%B3%3C/text%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 5px 6px #a86a0059)}
+.pick button.way::before{content:attr(data-ch);border-radius:16px;border:2px solid #ffd76a;background:var(--c);color:#fff;font-size:24px;line-height:46px;filter:none;box-shadow:0 8px 14px #2a0b8f33}
+.pick button.on{border-color:#ffd76a;background:linear-gradient(135deg,#6d28f5,#22087a);color:#fff}
+.numRow{display:block;font-weight:700;color:#2a0b8f;margin-top:8px}
 .payNo{margin:10px 0;padding:16px;text-align:center;border-radius:18px;border:2px dashed #7c3aed;background:#f4f0ff}
 .payNo b{display:block;margin:6px 0;font-size:26px;color:#2a0b8f;user-select:all}
 .payNo button{width:auto;margin:0;padding:8px 18px;border:0;border-radius:20px;background:#4c1dd9;color:#fff}
@@ -1857,7 +1874,7 @@ new MutationObserver(() => { const n = orders.textContent.match(/\((\d+)\)/)?.[1
 [data-view=profile] .pg .pgBody:not(.plain){background:linear-gradient(#fff,#f7f4ff);border:1.5px solid #e4dcfb;border-top:5px solid #ffd76a;border-radius:24px;padding:18px 16px;box-shadow:0 14px 34px #2a0b8f1f;color:#17113a}
 [data-view=profile] .pg input:not([type=checkbox]),[data-view=profile] .pg textarea,[data-view=profile] .pg select{width:100%;box-sizing:border-box;margin:7px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:16px;background:#fff;color:#17113a;font:inherit;box-shadow:inset 0 2px 5px #2a0b8f0d}
 [data-view=profile] .pg input:focus,[data-view=profile] .pg textarea:focus,[data-view=profile] .pg select:focus{outline:0;border-color:#6d28f5;box-shadow:0 0 0 4px #6d28f522}
-body main [data-view=profile] .pg .pgBody button:not(.cus,.pm,.acc,.heart,.danger,.tool,.chips *,.payNo *,.alt){width:100%;margin:10px 0 4px;padding:15px;border:1.5px solid #ffd76a;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#2a0b8f);color:#fff;font-weight:700;font-size:16px;box-shadow:0 10px 20px #4c1dd940}
+body main [data-view=profile] .pg .pgBody button:not(.cus,.pm,.acc,.heart,.danger,.tool,.chips *,.pick *,.payNo *,.alt){width:100%;margin:10px 0 4px;padding:15px;border:1.5px solid #ffd76a;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#2a0b8f);color:#fff;font-weight:700;font-size:16px;box-shadow:0 10px 20px #4c1dd940}
 [data-view=profile] .pg .pgBody:not(.plain) p,[data-view=profile] .pg .pgBody:not(.plain) li,[data-view=profile] .pg .pgBody:not(.plain) label{display:block;list-style:none;margin:10px 0;padding:14px;background:#fff;border:1px solid #e4dcfb;border-left:4px solid #6d28f5;border-radius:16px;box-shadow:0 6px 14px #2a0b8f12;line-height:1.6}
 [data-view=profile] .pg .pgBody ul,[data-view=profile] .pg .pgBody ol{padding:0}
 [data-view=profile] .pg input[type=checkbox]{width:22px;height:22px;accent-color:#5b21d6;vertical-align:middle}
@@ -1913,21 +1930,55 @@ body main [data-view=profile] .pg .pgBody button:not(.cus,.pm,.acc,.heart,.dange
 </dialog>
 <script>
 (() => {
-  const d = document.getElementById('rules'), key = 'sts:rulesSeen';
-  let seen = false;
-  try { seen = !!localStorage.getItem(key); } catch {}
+  const d = document.getElementById('rules'), ok = document.getElementById('rulesOk');
+  let key = '', must = false;
+  const load = async () => {
+    const [h, x] = await Promise.all([
+      db.from('app_config').select('hold_days').eq('id', 1).maybeSingle(),
+      db.from('rules').select().order('id')]);
+    if (h.data) d.querySelectorAll('.days').forEach(e => e.textContent = h.data.hold_days.toLocaleString('bn-BD'));
+    d.querySelectorAll('li.extra').forEach(e => e.remove());
+    const list = document.getElementById('rList');
+    if (x.error) return list.replaceChildren(el('p', 'আগে rules.sql চালান।'));
+    const ols = d.querySelectorAll('ol');
+    x.data.forEach(v => { const li = el('li', v.body); li.className = 'extra'; ols[v.side === 'seller' ? 1 : 0].append(li); });
+    list.replaceChildren(...x.data.map(v => {
+      const c = el('div', ''); c.className = 'uc';
+      c.append(el('p', (v.side === 'seller' ? '🏪 বিক্রেতা: ' : '🛒 ক্রেতা: ') + v.body), sure('মুছুন', async () => {
+        const res = await db.from('rules').delete().eq('id', v.id);
+        if (res.error) return say(res.error.message);
+        load();
+      }));
+      return c;
+    }));
+  };
   const open = () => {
     if (!d.open) d.showModal();
     d.scrollTop = 0;
-    db && db.from('app_config').select('hold_days').eq('id', 1).maybeSingle()
-      .then(r => r.data && d.querySelectorAll('.days').forEach(e => e.textContent = r.data.hold_days.toLocaleString('bn-BD')));
+    load();
   };
   const rb = document.getElementById('rulesBtn');
   document.querySelector('[data-view=profile] #out').before(rb);
   rb.onclick = open;
-  document.getElementById('rulesOk').onclick = () => { seen = true; try { localStorage.setItem(key, '1'); } catch {} d.close(); };
-  d.addEventListener('cancel', e => { if (!seen) e.preventDefault(); });
-  if (!seen) open();
+  ok.onclick = () => { must = false; try { if (key) localStorage.setItem(key, '1'); } catch {} d.close(); };
+  d.addEventListener('cancel', e => { if (must) e.preventDefault(); });
+  db.auth.onAuthStateChange((ev, session) => setTimeout(() => {
+    if (!session) { key = ''; return; }
+    const next = 'sts:rulesSeen:' + session.user.id;
+    if (next === key) return;
+    key = next;
+    let seen = false;
+    try { seen = !!localStorage.getItem(key); } catch {}
+    if (!seen) { must = true; open(); }
+  }, 0));
+  document.getElementById('rulGo').addEventListener('click', load);
+  document.getElementById('rAdd').onclick = async () => {
+    const box = document.getElementById('rText'), body = box.value.trim();
+    if (!body) return say('নিয়মটি লিখুন।');
+    const res = await db.from('rules').insert({ side: document.getElementById('rSide').value, body });
+    if (res.error) return say(res.error.message);
+    box.value = ''; say('নিয়ম যোগ হয়েছে।'); load();
+  };
 })();
 </script>
 <style>
@@ -2012,5 +2063,16 @@ body main .uidTag{display:block;width:100%;margin:10px 0;padding:14px;border:2px
   $('uidQ').onkeydown = e => { if (e.key === 'Enter') find(); };
 })();
 </script>
+<style>
+#rules{width:min(86vw,400px);max-height:68vh;padding:0 14px;font-size:14px;line-height:1.6}
+#rules h2{position:sticky;top:0;z-index:2;margin:0 -14px 10px;padding:14px;border-radius:0;font-size:19px;border-bottom:3px solid #ffd76a}
+#rules h3{margin:10px 0;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#e4d9ff,#f7f4ff);color:#2a0b8f;font-size:16px}
+#rules ol{margin:0;padding:0;counter-reset:n;list-style:none}
+#rules li{position:relative;counter-increment:n;margin:0 0 9px;padding:10px 11px 10px 44px;background:#fff;border:1px solid #e4dcfb;border-radius:14px;box-shadow:0 5px 12px #2a0b8f12}
+#rules li::before{content:counter(n,bengali);position:absolute;left:9px;top:10px;display:grid;place-items:center;width:25px;height:25px;border-radius:9px;border:1.5px solid #ffd76a;background:linear-gradient(145deg,#7c3aed,#22087a);color:#fff;font-size:13px;font-weight:700}
+#rules #rulesOk{position:sticky;bottom:10px;margin:6px 0 10px;border:2px solid #ffd76a;border-radius:16px;background:linear-gradient(135deg,#6d28f5,#22087a);font-weight:700;box-shadow:0 10px 20px #2a0b8f59}
+#rPane{padding-bottom:90px}
+#rPane select,#rPane textarea{width:100%;box-sizing:border-box;margin:7px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:16px;background:#fff;color:#17113a;font:inherit}
+</style>
 </body>
 </html>
