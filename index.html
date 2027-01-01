@@ -262,12 +262,22 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   </div>
   <div data-view="admin" hidden>
     <div class="aside"><button type="button" data-go="dash" data-i="📊">ড্যাশবোর্ড</button><button type="button" data-go="ord" data-i="🧾">অর্ডার</button><button type="button" data-go="prod" data-i="📦">পণ্য</button><button type="button" data-go="ppl" data-i="👥">ব্যবহারকারী</button><button type="button" data-go="web" data-i="⚙️">সেটিংস</button><button type="button" id="leave" data-i="🏠">সাইটে ফিরুন</button></div>
-    <section data-pane="dash"><h2>ড্যাশবোর্ড</h2><button type="button" class="tool" id="refresh">🔄 তথ্য রিফ্রেশ করুন</button><div id="todo"></div><div id="stats" class="stats"></div>
+    <section data-pane="dash"><h2>ড্যাশবোর্ড</h2><button type="button" class="tool" id="refresh">🔄 তথ্য রিফ্রেশ করুন</button><button type="button" class="moneyGo" data-go="money">💰 ডিপোজিট ও উইথড্র <small>অনুরোধ, পয়েন্ট যোগ ও কাটা</small></button><button type="button" class="moneyGo" data-go="uid">🔎 UID দিয়ে খুঁজুন <small>প্রোফাইলসহ সব তথ্য</small></button><div id="todo"></div><div id="stats" class="stats"></div>
       <div class="card"><h3>গত ৭ দিনের নিশ্চিত বিক্রি</h3><div id="chart" class="chart"></div></div>
       <div class="card"><h3>সবচেয়ে বেশি বিক্রি</h3><ul id="top"></ul></div>
       <div class="card"><h3>সাম্প্রতিক অর্ডার</h3><ul id="recent"></ul></div>
       <div class="card"><h3>নতুন নোটিশ</h3><input id="noticeText" placeholder="নোটিশ লিখুন"><button type="button" id="noticeSend">প্রকাশ করুন</button><ul id="aNotices"></ul></div></section>
-    <section data-pane="ord"><h2>অর্ডার</h2><input id="oFind" type="search" placeholder="পণ্য বা ক্রেতার নাম"><button type="button" class="tool" id="oCsv">⬇️ অর্ডার রিপোর্ট (CSV)</button><div id="ordTabs"></div><select id="ordFilter"><option value="">সব অবস্থা</option><option value="pending">অপেক্ষমাণ</option><option value="countered">পাল্টা প্রস্তাব</option><option value="accepted">নিশ্চিত</option><option value="rejected">বাতিল</option></select><ul id="aOrders"></ul></section>
+    <section data-pane="money" id="mPane" data-m="dep" hidden>
+  <button type="button" class="mBack" data-go="dash">‹ ড্যাশবোর্ড</button>
+  <div class="mtabs"><button type="button" data-t="dep" onclick="this.closest('#mPane').dataset.m='dep'"><i>＋</i>ডিপোজিট</button><button type="button" data-t="wd" onclick="this.closest('#mPane').dataset.m='wd'"><i>↑</i>উইথড্র</button></div>
+  <div id="aDeposits" class="card"></div><div id="aWithdraw" class="card"></div><div id="aBalances" class="card"></div>
+</section>
+<section data-pane="uid" id="uPane" hidden>
+  <button type="button" class="tool" data-go="dash">‹ ড্যাশবোর্ড</button>
+  <input id="uidQ" type="search" placeholder="UID, ফোন বা নাম লিখুন"><button type="button" class="moneyGo" id="uidGo">খুঁজুন</button>
+  <div id="uidOut"></div>
+</section>
+<section data-pane="ord"><h2>অর্ডার</h2><input id="oFind" type="search" placeholder="পণ্য বা ক্রেতার নাম"><button type="button" class="tool" id="oCsv">⬇️ অর্ডার রিপোর্ট (CSV)</button><div id="ordTabs"></div><select id="ordFilter"><option value="">সব অবস্থা</option><option value="pending">অপেক্ষমাণ</option><option value="countered">পাল্টা প্রস্তাব</option><option value="accepted">নিশ্চিত</option><option value="rejected">বাতিল</option></select><ul id="aOrders"></ul></section>
     <section data-pane="prod"><h2>পণ্য</h2><input id="pFind" type="search" placeholder="পণ্য খুঁজুন"><ul id="aProducts"></ul></section>
     <section data-pane="ppl"><h2>অনুমোদনের অপেক্ষায়</h2><ul id="users"></ul><h2>সব ব্যবহারকারী</h2><input id="uFind" type="search" placeholder="নাম, দোকান বা ফোন"><select id="uRole"><option value="">সবাই</option><option value="seller">বিক্রেতা</option><option value="buyer">ক্রেতা</option></select><button type="button" class="tool" id="uCsv">⬇️ ব্যবহারকারী তালিকা (CSV)</button><ul id="aUsers"></ul><h2>অভিযোগ</h2><ul id="complaints"></ul></section>
     <section data-pane="web"><h2>ব্যানার ও ওয়েবসাইট</h2><form id="site">
@@ -679,7 +689,7 @@ async function adminBalances() {
     };
     li.dataset.find = [u.name, u.phone, u.id].join(' ').toLowerCase();
     li.append(el('b', u.name + ' (' + u.phone + '): ' + Number(u.balance).toLocaleString('bn-BD') + ' পয়েন্ট'), amt,
-      btn('যোগ করুন', () => change(1)), btn('কেটে নিন', () => change(-1), 'danger'));
+      btn('➕ পয়েন্ট যোগ করুন', () => change(1), 'mAdd'), btn('➖ পয়েন্ট কেটে নিন', () => change(-1), 'danger mCut'));
     return li;
   });
   find.oninput = () => rows.forEach(li => li.hidden = !li.dataset.find.includes(find.value.trim().toLowerCase()));
@@ -1918,6 +1928,88 @@ body main [data-view=profile] .pg .pgBody button:not(.cus,.pm,.acc,.heart,.dange
   document.getElementById('rulesOk').onclick = () => { seen = true; try { localStorage.setItem(key, '1'); } catch {} d.close(); };
   d.addEventListener('cancel', e => { if (!seen) e.preventDefault(); });
   if (!seen) open();
+})();
+</script>
+<style>
+#mPane{padding-bottom:90px;color:#17113a}
+#mPane[data-m=dep] :is(#aWithdraw,.mCut),#mPane[data-m=wd] :is(#aDeposits,.mAdd){display:none!important}
+body main .moneyGo.moneyGo,body main #mPane .mBack{width:100%;margin:8px 0 14px;padding:18px;border:2px solid #ffd76a;border-radius:22px;background:linear-gradient(120deg,#22087a,#6d28f5);color:#fff;font-size:18px;font-weight:700;box-shadow:0 12px 26px #2a0b8f40}
+.moneyGo small{display:block;font-size:12px;color:#ffd76a}
+body main #mPane .mBack{width:auto;padding:9px 18px;font-size:14px}
+#mPane .mtabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+body main #mPane .mtabs button{width:100%;margin:0;padding:14px 6px;border:2px solid #e4dcfb;border-radius:24px;background:#fff;color:#2a0b8f;font-size:17px;font-weight:700;box-shadow:0 8px 18px #2a0b8f1a}
+#mPane .mtabs i{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 6px;border-radius:17px;border:2px solid #ffd76a;background:linear-gradient(145deg,#8b5cf6,#22087a);color:#fff;font-style:normal;font-size:26px}
+body main #mPane[data-m=dep] .mtabs [data-t=dep],body main #mPane[data-m=wd] .mtabs [data-t=wd]{background:linear-gradient(135deg,#6d28f5,#22087a);border-color:#ffd76a;color:#fff}
+#mPane .card{margin:0 0 16px;padding:16px;background:linear-gradient(#fff,#f7f4ff);border:1.5px solid #e4dcfb;border-top:5px solid #ffd76a;border-radius:24px;box-shadow:0 14px 30px #2a0b8f1f}
+#mPane h3{margin:4px -4px 12px;padding:12px 14px;border:0;border-radius:16px;background:linear-gradient(90deg,#e4d9ff,#f7f4ff);color:#2a0b8f}
+#mPane ul,#mPane ol{padding:0;margin:0}
+#mPane li{list-style:none;margin:12px 0;padding:16px;background:#fff;border:1px solid #e4dcfb;border-left:5px solid #6d28f5;border-radius:18px;box-shadow:0 8px 18px #2a0b8f14;white-space:pre-line}
+#mPane li>b{display:block;margin-bottom:8px;color:#2a0b8f}
+#mPane input{width:100%;box-sizing:border-box;margin:7px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:16px;background:#fff;color:#17113a;font-size:16px}
+body main #mPane .card button{width:100%;margin:8px 0 0;padding:14px;border-radius:16px;font-weight:700}
+body main #mPane .card button.mAdd{background:linear-gradient(135deg,#12a36b,#066b45);color:#fff;border:1.5px solid #ffd76a}
+body main #mPane .card button.danger{background:linear-gradient(135deg,#e0436a,#a3123a);color:#fff;border:0}
+</style>
+<style>
+#uPane{padding-bottom:90px;color:#17113a}
+#uidQ{width:100%;box-sizing:border-box;padding:16px;border:2px solid #8b5cf6;border-radius:18px;font-size:17px}
+.uc{margin:14px 0;padding:16px;background:#fff;color:#17113a;border:1.5px solid #e4dcfb;border-top:5px solid #ffd76a;border-radius:22px;box-shadow:0 12px 26px #2a0b8f1a;white-space:pre-line;overflow-wrap:anywhere}
+.uc h3{margin:0 0 8px;color:#2a0b8f}.uc p{margin:6px 0;padding:10px 12px;border-radius:12px;background:#f7f4ff}
+body main .uidTag{display:block;width:100%;margin:10px 0;padding:14px;border:2px dashed #7c3aed;border-radius:18px;background:#f4f0ff;color:#2a0b8f;font-weight:700;font-size:17px}
+</style>
+<script>
+(() => {
+  const uidOf = id => 'STS-' + id.replace(/-/g, '').slice(0, 8).toUpperCase();
+  const mine = el('button', ''); mine.type = 'button'; mine.className = 'uidTag alt'; mine.hidden = true; mine.translate = false;
+  document.querySelector('[data-view=profile] .cus').before(mine);
+  const show = user => {
+    mine.hidden = !user;
+    if (!user) return;
+    const u = uidOf(user.id);
+    mine.textContent = 'আমার UID: ' + u + '  📋';
+    mine.onclick = () => navigator.clipboard.writeText(u).then(() => say('UID কপি হয়েছে।'), () => say(u));
+  };
+  db.auth.onAuthStateChange((ev, session) => show(session?.user));
+  const card = (title, lines) => {
+    const d = el('div', ''); d.className = 'uc';
+    d.append(el('h3', title), ...(lines.length ? lines : ['কিছু নেই।']).map(t => el('p', t)));
+    return d;
+  };
+  const day = x => x.created_at ? new Date(x.created_at).toLocaleDateString('bn-BD') + ', ' : '';
+  async function details(u) {
+    const out = $('uidOut');
+    out.replaceChildren(el('p', 'লোড হচ্ছে...'));
+    const q = (t, col) => db.from(t).select().eq(col, u.id);
+    const [offers, prods, dep, wd, tx, pay, com] = await Promise.all([
+      db.from('offers').select('*, products(title)').or(`buyer_id.eq.${u.id},seller_id.eq.${u.id}`),
+      q('products', 'seller_id'), q('deposits', 'seller_id'), q('withdrawals', 'seller_id'),
+      q('wallet_txns', 'seller_id'), q('payment_info', 'seller_id'), q('complaints', 'from_id')]);
+    const sec = (title, res, map) => res.error ? card(title, ['লোড হয়নি: ' + res.error.message]) : card(title + ' (' + res.data.length.toLocaleString('bn-BD') + ')', res.data.map(map));
+    const bal = tx.error ? 'লোড হয়নি' : tx.data.reduce((a, x) => a + Number(x.amount), 0).toLocaleString('bn-BD');
+    const n = pay.data?.[0];
+    out.replaceChildren(
+      card(u.full_name || 'নাম নেই', ['UID: ' + uidOf(u.id), 'ধরন: ' + (u.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা'), 'অবস্থা: ' + ({ approved: 'অনুমোদিত', pending: 'অপেক্ষমাণ', rejected: 'ব্লক' }[u.status] || u.status),
+        'ফোন: ' + (u.phone || '—'), 'দোকান: ' + (u.shop_name || '—'), 'জেলা: ' + (u.district || '—'), 'পয়েন্ট: ' + bal,
+        'বিকাশ: ' + (n?.bkash || '—') + '\nনগদ: ' + (n?.nagad || '—') + '\nব্যাংক: ' + (n?.bank || '—')]),
+      sec('অর্ডার', offers, x => day(x) + (x.products?.title || 'পণ্য') + ', ' + (x.buyer_id === u.id ? 'কেনা' : 'বিক্রি') + ', ' + taka(total(x)) + ', ' + (STATUS[x.status] || x.status)),
+      sec('পণ্য', prods, x => x.title + ', দাম ' + taka(x.price) + ', স্টক ' + x.stock),
+      sec('ডিপোজিট', dep, x => day(x) + taka(x.amount) + ', ' + x.method + ', ' + x.trx + ', ' + x.status),
+      sec('উইথড্র', wd, x => day(x) + taka(x.amount) + ', ' + x.method + ', ' + x.status),
+      sec('পয়েন্টের হিসাব', tx, x => day(x) + Number(x.amount).toLocaleString('bn-BD') + (x.kind ? ', ' + x.kind : '')),
+      sec('অভিযোগ', com, x => day(x) + 'অর্ডার ' + x.offer_id));
+  }
+  const find = async () => {
+    const out = $('uidOut'), text = $('uidQ').value.trim().toLowerCase();
+    if (!text) return say('UID, ফোন বা নাম লিখুন।');
+    const r = await db.from('profiles').select();
+    if (r.error) return out.replaceChildren(el('p', r.error.message));
+    const key = text.replace(/^sts-?/, '').replace(/-/g, '');
+    const hits = r.data.filter(u => (key && u.id.replace(/-/g, '').startsWith(key)) || [u.full_name, u.shop_name, u.phone].join(' ').toLowerCase().includes(text));
+    if (hits.length === 1) return details(hits[0]);
+    out.replaceChildren(...(hits.length ? hits.map(u => btn(uidOf(u.id) + ', ' + (u.full_name || u.phone), () => details(u), 'alt uidTag')) : [el('p', 'কাউকে পাওয়া যায়নি।')]));
+  };
+  $('uidGo').onclick = find;
+  $('uidQ').onkeydown = e => { if (e.key === 'Enter') find(); };
 })();
 </script>
 </body>
