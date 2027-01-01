@@ -23,6 +23,19 @@ li{background:#fff;border:1px solid #dde5e5;border-radius:12px;padding:12px;marg
 li img{height:200px;object-fit:cover}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;background:#fff;border-top:1px solid #dde5e5;padding:0 6px}
 nav button{background:#fff;color:#0f5c5c;border:0;padding:12px 4px}
+header{position:sticky;top:0;z-index:2;box-shadow:0 2px 10px #0003}
+main{max-width:720px;padding:14px}
+.hero{background:linear-gradient(135deg,#0f5c5c,#178080);padding:28px 22px}
+#search{border-radius:30px;padding:14px 20px;background:#fff}
+.chips button{border-radius:30px;padding:8px 16px}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#list li{margin:0;padding:8px;font-weight:700;font-size:15px;align-self:start;overflow-wrap:anywhere;box-shadow:0 2px 8px #0000000f}
+#list li:has(> details[open]),#list li:not([data-cat]){grid-column:1/-1}
+#list li img{height:auto;aspect-ratio:1}
+#list details{font-weight:400;margin-top:6px}
+summary{color:#0f5c5c;padding:6px 0}
+nav{box-shadow:0 -2px 10px #0000001a;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border-radius:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -207,6 +220,11 @@ async function show() {
     }
     return li;
   }));
+  document.querySelectorAll('#list li').forEach(li => {
+    const box = el('details', '');
+    box.append(el('summary', 'বিস্তারিত ও অপশন'), ...li.querySelectorAll(':scope > p, :scope > input, :scope > button, :scope > details'));
+    li.append(box);
+  });
   filter();
   if (!t.data.length) $('list').append(el('li', 'এখনো কোনো টাইলস যোগ হয়নি।'));
 
