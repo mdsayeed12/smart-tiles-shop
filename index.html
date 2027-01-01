@@ -1238,16 +1238,44 @@ const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/><
 const payForm = $('pay');
 PAY.forEach(([k]) => payForm.elements[k].style.display = 'none');
 payForm.querySelector('button').style.display = 'none';
+const BANK = [['holder', 'হিসাবধারীর নাম'], ['bname', 'ব্যাংকের নাম'], ['branch', 'শাখার নাম'], ['acc', 'হিসাব নম্বর'], ['route', 'রাউটিং নম্বর (৯ সংখ্যা)'], ['type', 'হিসাবের ধরন']];
+const LABEL = ['হিসাবের নাম', 'ব্যাংক', 'শাখা', 'হিসাব নম্বর', 'রাউটিং', 'ধরন'];
+const bank = {};
+const bankBox = mk('div', { className: 'bankF', hidden: true }, ...BANK.map(([k, t]) => {
+  bank[k] = k === 'type' ? mk('select', {}, ...['সঞ্চয়ী (Savings)', 'চলতি (Current)'].map(v => new Option(v, v))) : mk('input', { autocomplete: 'off' });
+  if (k === 'acc' || k === 'route') bank[k].inputMode = 'numeric';
+  return mk('label', {}, t, bank[k]);
+}));
+bank.route.pattern = '[0-9০-৯]{9}';
+bank.route.title = '৯ সংখ্যার রাউটিং নম্বর দিন';
+payForm.querySelector('button').before(bankBox);
+// ব্যাংকের সব তথ্য একটাই লেখা হিসেবে bank কলামে থাকে, ক্রেতাও সেটাই দেখেন
+bankBox.oninput = () => payForm.elements.bank.value = BANK.map(([k], i) => LABEL[i] + ': ' + bank[k].value.replace(/;/g, ',').trim()).join('; ');
+const readBank = () => {
+  const saved = payForm.elements.bank.value;
+  const parts = Object.fromEntries(saved.split('; ').map(x => x.split(/: (.*)/s)));
+  const known = LABEL.some(l => l in parts);
+  BANK.forEach(([k], i) => { if (k !== 'type') bank[k].value = known ? parts[LABEL[i]] || '' : k === 'acc' ? saved : ''; });
+  bank.type.selectedIndex = 0;
+  if (parts['ধরন']) bank.type.value = parts['ধরন'];
+};
+const pick = k => {
+  PAY.forEach(([key]) => payForm.elements[key].style.display = key === k && k !== 'bank' ? 'block' : 'none');
+  bankBox.hidden = k !== 'bank';
+  BANK.forEach(([key]) => bank[key].required = k === 'bank');
+  bank.route.disabled = k !== 'bank';
+  if (k === 'bank') readBank();
+};
 const cards = PAY.map(([k, name, color, d]) => {
-  const b = mk('button', { type: 'button', className: 'pm', innerHTML: icon(d) }, mk('span', { textContent: name }), mk('em', { textContent: 'যোগ করুন +' }));
+  const b = mk('button', { type: 'button', className: 'pm', innerHTML: `<i class="emb">${icon(d)}</i>` }, mk('span', { textContent: name }), mk('em', { textContent: 'যোগ করুন +' }));
   b.style.setProperty('--c', color);
   b.onclick = () => {
     if (payForm.hidden) return say('শুধু অনুমোদিত বিক্রেতা পেমেন্ট নম্বর যোগ করতে পারেন।');
     say('');
     cards.forEach(c => c.classList.toggle('on', c === b));
-    PAY.forEach(([key]) => payForm.elements[key].style.display = key === k ? 'block' : 'none');
+    pick(k);
     payForm.querySelector('button').style.display = 'block';
-    payForm.elements[k].focus();
+    (k === 'bank' ? bank.holder : payForm.elements[k]).focus();
   };
   return b;
 });
@@ -1299,7 +1327,7 @@ function hearts() {
 }
 new MutationObserver(hearts).observe($('list'), { childList: true });
 
-wallet.onOpen = labelCards;
+wallet.onOpen = () => { labelCards(); if (!bankBox.hidden) readBank(); };
 const txRow = (x, right) => mk('div', { className: 'tx' }, mk('span', {}, x.products?.title || 'পণ্য', mk('small', { textContent: new Date(x.created_at).toLocaleDateString('bn-BD') + ' · ' + taka(total(x)) })), mk('b', { textContent: right }));
 async function offers(box, draw) {
   box.replaceChildren('লোড হচ্ছে...');
@@ -1375,9 +1403,8 @@ nav [data-tab=orders]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//w
 nav [data-tab=sell]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M12%202l9%205-9%205-9-5zM3%209l8%204.5V23l-8-5zM21%209v9l-8%205v-9.500z%27/%3E%3C/svg%3E")}
 nav [data-tab=admin]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M12%202l8%203v6c0%205-3%209-8%2011-5-2-8-6-8-11V5zM10.500%2016l6-6-1.500-1.500-4.500%204.500-2-2L7%2012.500z%27/%3E%3C/svg%3E")}
 /* ভিতরের পেজের শিরোনাম */
-.pgHead{position:relative;min-height:104px;margin:0 -6px 14px;padding:10px 8px;border-radius:22px;background:linear-gradient(110deg,#fbfaff 45%,#e4d9ff)}
-.pgHead::after{content:"";position:absolute;right:0;bottom:0;width:38%;max-width:220px;aspect-ratio:200/104;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%20104%27%3E%3Cg%20transform%3D%27translate%28164%2052%29%20rotate%2845%29%27%3E%3Crect%20x%3D%27-30%27%20y%3D%27-30%27%20width%3D%2760%27%20height%3D%2760%27%20rx%3D%274%27%20fill%3D%27%23c68b55%27%20stroke%3D%27white%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M-24-18L-6-4%202%2012%2024%2022%27%20fill%3D%27none%27%20stroke%3D%27%23f0c98f%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28130%2052%29%20rotate%2845%29%27%3E%3Crect%20x%3D%27-30%27%20y%3D%27-30%27%20width%3D%2760%27%20height%3D%2760%27%20rx%3D%274%27%20fill%3D%27%23251d35%27%20stroke%3D%27white%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M-24-18L-6-4%202%2012%2024%2022%27%20fill%3D%27none%27%20stroke%3D%27%23d6b56a%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2896%2052%29%20rotate%2845%29%27%3E%3Crect%20x%3D%27-30%27%20y%3D%27-30%27%20width%3D%2760%27%20height%3D%2760%27%20rx%3D%274%27%20fill%3D%27%23ead7b5%27%20stroke%3D%27white%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M-24-18L-6-4%202%2012%2024%2022%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2862%2052%29%20rotate%2845%29%27%3E%3Crect%20x%3D%27-30%27%20y%3D%27-30%27%20width%3D%2760%27%20height%3D%2760%27%20rx%3D%274%27%20fill%3D%27%23f5f3f8%27%20stroke%3D%27white%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M-24-18L-6-4%202%2012%2024%2022%27%20fill%3D%27none%27%20stroke%3D%27%23b9b2c6%27/%3E%3C/g%3E%3Cpath%20d%3D%27M22%2070C2%2056%208%2036%2012%2032c10%2010%2014%2024%2010%2038zm0%200c-2-30%208-46%2016-52%206%2018%200%2040-16%2052zm0%200c8-20%2022-24%2030-22-4%2014-14%2022-30%2022z%27%20fill%3D%27%232f8f4e%27/%3E%3Cpath%20d%3D%27M8%2070h30l-4%2028H12z%27%20fill%3D%27%23fff%27%20stroke%3D%27%23d9d2f5%27/%3E%3C/svg%3E") center/contain no-repeat}
-.pgHead>div{position:relative;z-index:1;min-width:0;max-width:52%}.pgHead h2{color:#2a0b8f;line-height:1.3}.pgHead small{display:block;color:#4c1dd9;font-size:13px;font-weight:700}
+.pgHead{position:relative;min-height:84px;margin:0 -6px 14px;padding:10px 8px;border-radius:22px;background:linear-gradient(110deg,#fbfaff 45%,#e4d9ff)}
+.pgHead>div{min-width:0}.pgHead h2{color:#2a0b8f;line-height:1.3}.pgHead small{display:block;color:#4c1dd9;font-size:13px;font-weight:700}
 .pgHead button{border-radius:50%;width:48px;height:48px;color:#4c1dd9}
 .pgBody.plain{background:none;border:0;box-shadow:none;padding:0}
 /* লেনদেন */
@@ -1389,7 +1416,10 @@ nav [data-tab=admin]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//ww
 .pms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}
 .pm{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-width:0;margin:0;padding:12px 4px;background:linear-gradient(#fff,#faf8ff);border:1.5px solid #ece8fb;border-radius:18px;box-shadow:0 6px 14px #2a0b8f12;color:var(--c);font-weight:700}
 .pm.on{border-color:#6d28f5;box-shadow:0 0 0 3px #6d28f522}
-.pm svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.emb{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;border:2px solid #ffd76a;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:inset 0 2px 0 #ffffff59,0 8px 16px color-mix(in srgb,var(--c) 35%,transparent)}
+.pm svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bankF select{width:100%;margin:6px 0;padding:12px;border:1px solid #d9d2f5;border-radius:12px;background:#fff;color:#17113a}
+.bankF label{display:block;margin-top:8px;font-size:13px;font-weight:700;color:#454064}
 .pm em{font-style:normal;font-size:12px;white-space:nowrap;color:#fff;background:linear-gradient(135deg,#6d28f5,#3b12b9);border-radius:20px;padding:4px 10px}
 .box form#pay{margin:0;border-radius:0;box-shadow:none;padding:4px 14px 14px}.box #pay h3{display:none}.box #pay input{width:100%;box-sizing:border-box}
 .safe{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;margin-top:14px;padding:18px 14px 24px;border-radius:22px;background:linear-gradient(110deg,#f4f0ff,#ddd0ff);color:#2a0b8f}
