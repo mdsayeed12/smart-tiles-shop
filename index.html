@@ -343,7 +343,8 @@ async function show() {
   $('hello').textContent = 'স্বাগতম, ' + p.full_name;
   $('state').textContent = p.status === 'approved' ? 'আপনার অ্যাকাউন্ট অনুমোদিত।'
     : p.status === 'rejected' ? 'আপনার আবেদন বাতিল হয়েছে।' : 'অর্ডার করতে বা পণ্য বিক্রি করতে ভেরিফাই করুন।';
-  $('verify').hidden = p.status === 'approved';
+  $('verify').hidden = p.status === 'approved' || p.role === 'buyer';
+  if (p.role === 'buyer' && p.status === 'pending') $('state').textContent = 'ইমেইল যাচাই হয়েছে। ফোন নম্বর যাচাইয়ের জন্য অ্যাডমিন আপনাকে ফোন করবেন।';
   $('upload').hidden = true;
   $('sellTab').hidden = $('add').hidden = !(p.role === 'seller' && p.status === 'approved');
   const t = await db.from('products').select().order('created_at', { ascending: false });
@@ -405,6 +406,7 @@ async function show() {
   filter();
   if (!t.data.length) $('list').append(el('li', 'এখনো কোনো পণ্য যোগ হয়নি।'));
 
+  await db.rpc('release_due');
   $('pay').hidden = !(mine && p.role === 'seller');
   if (!$('pay').hidden) sellerPoints(user.id);
   if (!$('pay').hidden) {
@@ -415,6 +417,8 @@ async function show() {
   const o = await db.from('offers').select('*, products(title)').order('created_at', { ascending: false });
   if (o.error) return say(o.error.message);
   const names = { pending: 'অপেক্ষমাণ', countered: 'পাল্টা প্রস্তাব', accepted: 'অর্ডার নিশ্চিত', rejected: 'বাতিল' };
+  const holds = await db.from('point_holds').select();
+  const rated = await db.from('reviews').select('offer_id').eq('from_id', user.id);
   const items = await Promise.all(o.data.map(async x => {
     const li = el('li', x.products.title + ' · ' + x.qty + ' · দর ' + x.price +
       (x.counter_price ? ' · পাল্টা দর ' + x.counter_price : '') + ' · ' + names[x.status]);
@@ -430,10 +434,13 @@ async function show() {
     if (x.status === 'accepted') {
       const stars = input('রেটিং ১-৫'), note = Object.assign(input('মন্তব্য বা অভিযোগ'), { type: 'text' });
       stars.max = 5;
-      li.append(stars, note,
-        btn('রেটিং দিন', () => act(db.from('reviews').insert({ offer_id: x.id, stars: stars.value, comment: note.value }), 'রেটিং জমা হয়েছে।')),
-        btn('অভিযোগ করুন', () => act(db.from('complaints').insert({ offer_id: x.id, message: note.value }), 'অভিযোগ জমা হয়েছে।'), 'alt'));
+      if (!seller && (holds.data || []).some(h => h.offer_id === x.id && h.received) && !(rated.data || []).some(r => r.offer_id === x.id))
+        li.append(stars, btn('রেটিং দিন', () => act(db.from('reviews').insert({ offer_id: x.id, stars: stars.value, comment: note.value }), 'রেটিং জমা হয়েছে।')));
+      li.append(note,
+        );
+      caseForm(li, x, seller, note);
     }
+    holdStep(li, x, seller, holds.data);
     await chargeStep(li, x, seller);
     return li;
   }));
@@ -444,6 +451,7 @@ async function show() {
   $('notices').replaceChildren(...(n.data || []).map(x => el('li', '📢 ' + x.body)));
   await admin();
   await site();
+  if (p.role === 'seller') pointAlert(user.id, o.data);
   $('offers').replaceChildren(...(items.length ? items : [el('li', 'কোনো প্রস্তাব নেই।')]));
 }
 
@@ -522,12 +530,20 @@ async function chargeStep(li, x, seller) {
   if (x.delivery_charge) line('ডেলিভারি চার্জ: ' + taka(x.delivery_charge) + (x.trx_id ? '\n' + (x.pay_full ? 'পুরো টাকা পাঠানো হয়েছে: ' + taka(total(x) + Number(x.delivery_charge)) : 'শুধু ডেলিভারি চার্জ পাঠানো হয়েছে') + '\nTrxID: ' + x.trx_id : ''));
   if (seller && !x.trx_id) {
     const v = input('ডেলিভারি চার্জ (টাকা)');
+    if (x.delivery_charge && (await db.rpc('order_ready', { p_id: String(x.id) })).data === false)
+      line('⚠️ আপনার পর্যাপ্ত পয়েন্ট নেই। ' + taka(x.delivery_charge) + ' এর সমান পয়েন্ট না থাকলে ক্রেতা আপনার নম্বর দেখবেন না। ডিপোজিট করুন।');
     li.append(v, btn('চার্জ পাঠান', () => go('charge', v.value)));
   } else if (seller) {
     line('আপনার বিকাশ বা নগদে টাকা এসেছে কিনা মিলিয়ে দেখুন।');
     li.append(sure('টাকা পেয়েছি, অর্ডার কনফার্ম', () => go('received')));
   } else if (!x.delivery_charge) {
     line('বড় অর্ডার: বিক্রেতা ডেলিভারি চার্জ জানালে আগে সেটা দিতে হবে।');
+  } else if ((await db.rpc('order_ready', { p_id: String(x.id) })).data === false) {
+    const asked = (await db.from('point_requests').select('offer_id').eq('offer_id', x.id)).data?.length;
+    if (asked) {
+      line('⏳ একটু অপেক্ষা করুন। বিক্রেতাকে জানানো হয়েছে। এখন টাকা পাঠাবেন না।');
+      li.append(btn('আবার দেখুন', () => show()));
+    } else li.append(btn('পেমেন্ট নম্বর দেখুন', () => act(db.rpc('ask_points', { p_id: String(x.id) }), 'একটু অপেক্ষা করুন। বিক্রেতাকে জানানো হয়েছে।')));
   } else {
     const n = (await db.from('payment_info').select().eq('seller_id', x.seller_id).maybeSingle()).data;
     line(n ? 'বিকাশ: ' + (n.bkash || '—') + '\nনগদ: ' + (n.nagad || '—') : 'বিক্রেতা এখনো পেমেন্ট নম্বর দেননি।');
@@ -536,6 +552,160 @@ async function chargeStep(li, x, seller) {
     li.append(v, btn('শুধু চার্জ ' + taka(x.delivery_charge) + ' পাঠিয়েছি', () => go('trx', v.value)),
       btn('পুরো টাকা ' + taka(total(x) + Number(x.delivery_charge)) + ' পাঠিয়েছি', () => go('trxfull', v.value), 'alt'));
   }
+}
+let alertTimer, alerted = '';
+async function pointAlert(uid, offers) {
+  clearInterval(alertTimer);
+  const check = async () => {
+    const r = await db.from('point_requests').select('offer_id').eq('seller_id', uid);
+    const waiting = [];
+    for (const q of r.data || []) {
+      if (offers.some(o => o.id === q.offer_id && ['accepted', 'rejected'].includes(o.status))) continue;
+      if ((await db.rpc('order_ready', { p_id: String(q.offer_id) })).data === false) waiting.push('#' + q.offer_id);
+    }
+    const text = waiting.join(', ');
+    if (text && text !== alerted) say('🔔 অর্ডার ' + text + ': ক্রেতা অপেক্ষা করছেন। আপনার পয়েন্ট কম, ডিপোজিট করুন।');
+    alerted = text;
+  };
+  alerted = '';
+  await check();
+  alertTimer = setInterval(check, 60000);
+}
+function caseForm(li, x, seller, note) {
+  const pick = Object.assign(el('input', ''), { type: 'file', multiple: true, accept: 'image/jpeg,image/png,application/pdf' });
+  const label = el('label', 'প্রমাণের স্ক্রিনশট (টাকা পাঠানো বা পণ্য পাঠানোর, সর্বোচ্চ ৩টি)');
+  label.append(pick);
+  li.append(label, btn(seller ? 'আমি পণ্য দিয়েছি, কেস করুন' : 'কেস করুন (পণ্য পাইনি বা সমস্যা)', async () => {
+    if (!note.value.trim()) return say('কী হয়েছে তা লিখুন।');
+    if (pick.files.length > 3) return say('সর্বোচ্চ ৩টি ফাইল দিন।');
+    say('জমা হচ্ছে...');
+    const { data: { user } } = await db.auth.getUser();
+    const files = [];
+    for (const [i, f] of [...pick.files].entries()) {
+      const path = user.id + '/' + x.id + '/' + Date.now() + '-' + i + '.' + f.name.split('.').pop().toLowerCase();
+      const up = await db.storage.from('proofs').upload(path, f);
+      if (up.error) return say(up.error.message);
+      files.push(path);
+    }
+    act(db.from('complaints').insert({ offer_id: x.id, message: note.value.trim(), files }), 'কেস জমা হয়েছে।');
+  }, 'alt'));
+}
+function holdStep(li, x, seller, holds) {
+  const h = (holds || []).find(h => h.offer_id === x.id);
+  if (!h) return;
+  const n = Number(h.amount).toLocaleString('bn-BD');
+  if (!seller && x.status === 'accepted') {
+    if (h.received) return li.append(el('p', '✅ আপনি পণ্য পেয়েছেন বলে জানিয়েছেন।'));
+    const b = sure('হ্যাঁ, আমি পণ্যটি পেয়েছি', () => act(db.rpc('confirm_received', { p_id: String(x.id) }), 'ধন্যবাদ! এখন রেটিং দিতে পারবেন।'));
+    b.className = '';
+    return li.append(el('p', 'পণ্য হাতে পাওয়ার পরেই নিচের বোতাম চাপুন। না পেলে বা সমস্যা থাকলে অভিযোগ করুন।'), b);
+  }
+  if (!seller || !Number(h.amount)) return;
+  if (h.forfeited) return li.append(el('p', n + ' পয়েন্ট অ্যাডমিন কেটে নিয়েছেন।'));
+  if (h.blocked && !h.released_at) return li.append(el('p', 'অভিযোগের কারণে ' + n + ' পয়েন্ট আটকে আছে। অ্যাডমিন সিদ্ধান্ত নেবেন।'));
+  li.append(el('p', h.released_at ? n + ' পয়েন্ট আপনার অ্যাকাউন্টে ফেরত এসেছে।' : n + ' পয়েন্ট আটকে আছে। ক্রেতা পণ্য পেয়েছেন জানালে, অথবা নির্ধারিত দিনের মধ্যে অভিযোগ না হলে ফেরত পাবেন।'));
+}
+const WD = { pending: 'অপেক্ষমাণ', paid: 'টাকা পাঠানো হয়েছে', rejected: 'বাতিল, পয়েন্ট ফেরত' };
+async function withdrawBox(parent, bal) {
+  const r = await db.from('withdrawals').select().order('id', { ascending: false }).limit(5);
+  if (r.error) return parent.append(el('p', 'উইথড্র এখনো চালু হয়নি।'));
+  const { data: { user } } = await db.auth.getUser();
+  const k = await db.from('wallet_txns').select('amount').eq('seller_id', user.id).eq('kind', 'bonus');
+  if (k.error) return parent.append(el('p', 'উইথড্র এখনো চালু হয়নি।'));
+  const locked = k.data.reduce((a, x) => a + Number(x.amount), 0), can = Math.max(0, bal - locked);
+  parent.append(el('p', 'তোলা যাবে: ' + can.toLocaleString('bn-BD') + ' পয়েন্ট। বোনাস ' + locked.toLocaleString('bn-BD') + ' পয়েন্ট শুধু অর্ডারে ব্যবহার হবে।'));
+  const amt = input('কত পয়েন্ট তুলবেন'), num = Object.assign(el('input', ''), { type: 'tel', placeholder: 'বিকাশ/নগদ নম্বর' });
+  const how = el('select', '');
+  how.append(el('option', 'বিকাশ'), el('option', 'নগদ'));
+  parent.append(el('h3', 'উইথড্র'), amt, how, num, btn('উইথড্র অনুরোধ পাঠান', () => {
+    const v = Number(amt.value);
+    if (!(v > 0) || v > can || !num.value.trim()) return say('সঠিক পরিমাণ ও নম্বর দিন।');
+    act(db.rpc('request_withdraw', { p_amount: v, p_method: how.value, p_number: num.value }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
+  }), ...r.data.map(w => el('p', taka(w.amount) + ' (' + w.method + '): ' + WD[w.status])));
+}
+async function adminWithdraws(sellers) {
+  const r = await db.from('withdrawals').select().eq('status', 'pending').order('id');
+  const card = panel('aWithdraw', document.querySelector('[data-pane="dash"]'));
+  if (r.error) return card.replaceChildren(el('p', 'আগে points.sql চালান।'));
+  card.replaceChildren(el('h3', 'উইথড্র অনুরোধ'), ...empty(r.data.map(w => {
+    const u = sellers.find(u => u.id === w.seller_id);
+    const li = el('li', (u?.shop_name || u?.full_name || 'বিক্রেতা') + ': ' + taka(w.amount) + ', ' + w.method + ' ' + w.number + ' ');
+    const done = p => act(db.rpc('finish_withdraw', { p_id: w.id, p_paid: p }), 'সম্পন্ন হয়েছে।');
+    li.append(sure('টাকা পাঠিয়েছি', () => done(true)), sure('বাতিল', () => done(false)));
+    return li;
+  })));
+}
+async function adminHolds(days) {
+  await db.rpc('release_due');
+  const r = await db.from('point_holds').select().is('released_at', null).gt('amount', 0).order('held_at');
+  const card = panel('aHolds', document.querySelector('[data-pane="dash"]'));
+  if (r.error) return card.replaceChildren(el('p', 'আগে auto.sql চালান।'));
+  const pick = el('select', '');
+  pick.append(...[2, 3, 7].map(d => Object.assign(el('option', d.toLocaleString('bn-BD') + ' দিন'), { value: d })));
+  pick.value = days ?? 7;
+  card.replaceChildren(el('h3', 'কত দিন পরে পয়েন্ট নিজে থেকে ফেরত যাবে'), pick,
+    btn('দিন সংরক্ষণ করুন', () => act(db.from('app_config').update({ hold_days: Number(pick.value) }).eq('id', 1), 'সংরক্ষণ হয়েছে।')),
+    el('h3', 'আটকে থাকা পয়েন্ট'), ...empty(r.data.map(h => {
+      const li = el('li', 'অর্ডার #' + h.offer_id + ': ' + taka(h.amount) + ', ' + new Date(h.held_at).toLocaleDateString('bn-BD') + (h.blocked ? ' (আটকে রাখা হয়েছে) ' : ' '));
+      const go = v => act(db.rpc('admin_hold', { p_id: String(h.offer_id), p_release: v }), 'সম্পন্ন হয়েছে।');
+      li.append(sure('পয়েন্ট ফেরত দিন', () => go(true)));
+      li.append(sure('দোষ প্রমাণিত, পয়েন্ট কাটুন', () => act(db.rpc('admin_forfeit', { p_id: String(h.offer_id) }), 'পয়েন্ট কাটা হয়েছে।')));
+      if (!h.blocked) li.append(sure('আটকে রাখুন', () => go(false)));
+      return li;
+    })));
+}
+async function adminBalances() {
+  const r = await db.rpc('admin_balances');
+  const card = panel('aBalances', document.querySelector('[data-pane="dash"]'));
+  if (r.error) return card.replaceChildren(el('p', 'আগে admin.sql চালান।'));
+  const find = Object.assign(el('input', ''), { type: 'search', placeholder: 'নাম, ফোন বা আইডি দিয়ে খুঁজুন' });
+  const rows = r.data.map(u => {
+    const li = el('li', '');
+    const amt = input('পয়েন্ট');
+    const change = sign => {
+      const v = Number(amt.value);
+      if (!(v > 0)) return say('পয়েন্ট লিখুন।');
+      if (!confirm(u.name + ': ' + v + ' পয়েন্ট ' + (sign > 0 ? 'যোগ' : 'কাটা') + ' হবে?')) return;
+      act(db.rpc('admin_adjust', { p_id: u.id, p_amount: sign * v }), 'সম্পন্ন হয়েছে।');
+    };
+    li.dataset.find = [u.name, u.phone, u.id].join(' ').toLowerCase();
+    li.append(el('b', u.name + ' (' + u.phone + '): ' + Number(u.balance).toLocaleString('bn-BD') + ' পয়েন্ট'), amt,
+      btn('যোগ করুন', () => change(1)), btn('কেটে নিন', () => change(-1), 'danger'));
+    return li;
+  });
+  find.oninput = () => rows.forEach(li => li.hidden = !li.dataset.find.includes(find.value.trim().toLowerCase()));
+  card.replaceChildren(el('h3', 'সব বিক্রেতার পয়েন্ট'), find, ...empty(rows));
+}
+async function depositBox(parent, uid) {
+  const [c, r, k] = await Promise.all([
+    db.from('app_config').select('deposit_number').eq('id', 1).maybeSingle(),
+    db.from('deposits').select().eq('seller_id', uid).order('id', { ascending: false }).limit(5),
+    db.rpc('seller_credit', { s: uid })]);
+  if (c.error || r.error || k.error) return;
+  const amt = input('কত টাকা পাঠিয়েছেন'), trx = Object.assign(el('input', ''), { placeholder: 'TrxID' });
+  const how = el('select', '');
+  how.append(el('option', 'বিকাশ'), el('option', 'নগদ'));
+  parent.append(el('p', 'ভালো রেটিংয়ের বাড়তি অর্ডার সুযোগ বাকি: ' + Number(k.data).toLocaleString('bn-BD') + 'টি'),
+    el('h3', 'ডিপোজিট'), el('p', c.data?.deposit_number ? 'এই নম্বরে টাকা পাঠান: ' + c.data.deposit_number : 'ডিপোজিট নম্বর এখনো দেওয়া হয়নি।'),
+    how, amt, trx, btn('ডিপোজিট অনুরোধ পাঠান', () => {
+      if (!(amt.value > 0) || !trx.value.trim()) return say('পরিমাণ ও TrxID দিন।');
+      act(db.rpc('request_deposit', { p_amount: Number(amt.value), p_method: how.value, p_trx: trx.value }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
+    }), ...r.data.map(d => el('p', taka(d.amount) + ' (' + d.trx + '): ' + ({ pending: 'অপেক্ষমাণ', paid: 'পয়েন্ট যোগ হয়েছে', rejected: 'বাতিল' })[d.status])));
+}
+async function adminDeposits(sellers, number) {
+  const r = await db.from('deposits').select().eq('status', 'pending').order('id');
+  const card = panel('aDeposits', document.querySelector('[data-pane="dash"]'));
+  if (r.error) return card.replaceChildren(el('p', 'আগে deposit.sql চালান।'));
+  const num = Object.assign(el('input', ''), { type: 'tel', placeholder: 'আপনার বিকাশ/নগদ নম্বর', value: number || '' });
+  card.replaceChildren(el('h3', 'ডিপোজিট নম্বর'), num,
+    btn('নম্বর সংরক্ষণ করুন', () => act(db.from('app_config').update({ deposit_number: num.value.trim() }).eq('id', 1), 'সংরক্ষণ হয়েছে।')),
+    el('h3', 'ডিপোজিট অনুরোধ'), ...empty(r.data.map(d => {
+      const u = sellers.find(u => u.id === d.seller_id);
+      const li = el('li', (u?.shop_name || u?.full_name || 'বিক্রেতা') + ': ' + taka(d.amount) + ', ' + d.method + ', TrxID ' + d.trx + ' ');
+      const done = ok => act(db.rpc('finish_deposit', { p_id: d.id, p_ok: ok }), 'সম্পন্ন হয়েছে।');
+      li.append(sure('টাকা পেয়েছি, পয়েন্ট দিন', () => done(true)), sure('বাতিল', () => done(false)));
+      return li;
+    })));
 }
 async function sellerPoints(uid) {
   const [t, w] = await Promise.all([
@@ -549,7 +719,10 @@ async function sellerPoints(uid) {
   try { old = localStorage.getItem(key); localStorage.setItem(key, now); } catch {}
   const box = panel('myPoints', $('pay'));
   const list = el('p', now); list.style.whiteSpace = 'pre-line';
-  box.replaceChildren(el('b', 'আপনার পয়েন্ট: ' + bal.toLocaleString('bn-BD')), el('p', 'কমিশনের হার (১ পয়েন্ট = ১ টাকা)'), list);
+  box.replaceChildren(el('b', 'আপনার পয়েন্ট: ' + bal.toLocaleString('bn-BD')), el('p', 'কমিশনের হার (১ পয়েন্ট = ১ টাকা)'), list,
+    el('p', 'অর্ডার নিশ্চিত হতে ডেলিভারি চার্জের সমান পয়েন্ট আটকে থাকবে।'));
+  await depositBox(box, uid);
+  await withdrawBox(box, bal);
   if (old !== null && old !== now) {
     box.prepend(el('p', '🔔 কমিশনের হার বদলেছে। নতুন হার নিচে দেখুন।'));
     say('🔔 কমিশনের হার বদলেছে। "আমার লেনদেন" দেখুন।');
@@ -564,6 +737,10 @@ async function adminPoints() {
   if (t.error || c.error || u.error) return box.replaceChildren(el('p', 'আগে commission.sql চালান।'));
   const from = input('কত টাকা থেকে'), pct = input('কত %'), bonus = input('বোনাস পয়েন্ট'), pts = input('পয়েন্ট');
   from.min = pct.min = bonus.min = '0'; pct.step = 'any'; pts.removeAttribute('min');
+  adminWithdraws(u.data);
+  adminBalances();
+  adminDeposits(u.data, c.data?.deposit_number);
+  adminHolds(c.data?.hold_days);
   bonus.value = c.data?.signup_bonus ?? 0;
   const adv = input('টাকা'); adv.min = '0'; adv.value = c.data?.advance_min ?? 10000;
   const who = el('select', '');
@@ -575,11 +752,7 @@ async function adminPoints() {
       act(db.from('commission_tiers').upsert({ min_amount: from.value, percent: pct.value }), 'হার সংরক্ষণ হয়েছে।');
     }),
     el('h3', 'নতুন বিক্রেতার বোনাস'), bonus, btn('বোনাস সংরক্ষণ করুন', () => act(db.from('app_config').update({ signup_bonus: bonus.value || 0 }).eq('id', 1), 'বোনাস সংরক্ষণ হয়েছে।')),
-    el('h3', 'কত টাকা থেকে ডেলিভারি চার্জ অগ্রিম'), adv, btn('সীমা সংরক্ষণ করুন', () => act(db.from('app_config').update({ advance_min: adv.value || 0 }).eq('id', 1), 'সংরক্ষণ হয়েছে।')),
-    el('h3', 'বিক্রেতাকে পয়েন্ট দিন'), who, pts, sure('পয়েন্ট যোগ করুন', () => {
-      if (!who.value || !Number(pts.value)) return say('বিক্রেতা ও পয়েন্ট দিন।');
-      act(db.from('wallet_txns').insert({ seller_id: who.value, amount: pts.value }), 'পয়েন্ট যোগ হয়েছে।');
-    }));
+    el('h3', 'কত টাকা থেকে ডেলিভারি চার্জ অগ্রিম'), adv, btn('সীমা সংরক্ষণ করুন', () => act(db.from('app_config').update({ advance_min: adv.value || 0 }).eq('id', 1), 'সংরক্ষণ হয়েছে।')));
 }
 let aData = { o: [], p: [], u: [] };
 const empty = list => list.length ? list : [el('li', 'এখানে এখনো কিছু নেই।')];
@@ -734,6 +907,10 @@ async function admin() {
   $('users').replaceChildren(...empty((u.data || []).map(x => {
     const li = box('li', '', person(x.full_name, [x.shop_name, x.phone].join(', '), badge(x.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা', 'pending')));
     const set = v => act(db.rpc('set_status', { u: x.id, v }), 'সম্পন্ন হয়েছে।');
+    if (x.role === 'buyer') {
+      li.append(Object.assign(el('a', 'ফোন করে যাচাই করুন: ' + x.phone), { href: 'tel:' + x.phone }), btn('নম্বর ঠিক আছে, অনুমোদন', () => set('approved')), btn('বাতিল', () => set('rejected'), 'danger'));
+      return li;
+    }
     li.append(btn('লাইসেন্স দেখুন', async () => {
       const files = (await db.storage.from('licenses').list(x.id)).data || [];
       if (!files.length) return alert('লাইসেন্স জমা দেয়নি।');
@@ -748,7 +925,17 @@ async function admin() {
   const nt = await db.from('notices').select().order('id', { ascending: false });
   $('aNotices').replaceChildren(...(nt.data || []).map(x => box('li', '', el('p', x.body), sure('নোটিশ মুছুন', () => remove('notices', x.id)))));
   const c = await db.from('complaints').select().order('id', { ascending: false });
-  $('complaints').replaceChildren(...empty((c.data || []).map(x => box('li', '', el('p', 'অর্ডার ' + x.offer_id + ': ' + x.message), sure('সমাধান হয়েছে, মুছুন', () => remove('complaints', x.id))))));
+  $('complaints').replaceChildren(...empty((c.data || []).map(x => {
+    const o = aData.o.find(o => o.id === x.offer_id);
+    const li = box('li', '', el('p', 'অর্ডার ' + x.offer_id + (o ? (x.from_id === o.seller_id ? ' (বিক্রেতার কেস)' : ' (ক্রেতার কেস)') : '') + ': ' + x.message));
+    if (x.files?.length) li.append(btn('প্রমাণ দেখুন', async () => {
+      const r = await db.storage.from('proofs').createSignedUrls(x.files, 3600);
+      if (r.error) return say(r.error.message);
+      li.append(...r.data.map((f, i) => Object.assign(el('a', 'ফাইল ' + (i + 1) + ' '), { href: f.signedUrl, target: '_blank' })));
+    }, 'alt'));
+    li.append(sure('সমাধান হয়েছে, মুছুন', () => remove('complaints', x.id)));
+    return li;
+  })));
 }
 $('noticeSend').onclick = () => act(db.from('notices').insert({ body: $('noticeText').value }), 'প্রকাশ হয়েছে।');
 $('edit').onsubmit = async e => {
@@ -1554,6 +1741,58 @@ bell.onclick = () => go('orders');
 gear.onclick = () => go('profile');
 const orders = document.querySelector('nav [data-tab=orders]');
 new MutationObserver(() => { const n = orders.textContent.match(/\((\d+)\)/)?.[1]; n ? bell.dataset.n = n : delete bell.dataset.n; }).observe(orders, { childList: true, characterData: true, subtree: true });
+})();
+</script>
+<style>
+#rulesBtn{position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:50;width:auto;margin:0;padding:10px 14px;border:0;border-radius:24px;background:#4c1dd9;color:#fff;box-shadow:0 4px 12px #0004}
+#rules{width:min(92vw,520px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:18px;background:#fff;color:#17113a;line-height:1.7}
+#rules::backdrop{background:#000a}
+#rules h2,#rules h3{margin:8px 0}
+#rules li{margin-bottom:6px}
+#rules button{width:100%;padding:12px;border:0;border-radius:12px;background:#4c1dd9;color:#fff}
+</style>
+<button type="button" id="rulesBtn">📜 নিয়ম</button>
+<dialog id="rules">
+<h2>অর্ডারের নিয়ম</h2>
+<h3>🛒 ক্রেতার নিয়ম</h3>
+<ol>
+<li>অ্যাকাউন্ট খুলে ইমেইল ও ফোন নম্বর যাচাই করান। অনুমোদন পেলে অর্ডার করতে পারবেন।</li>
+<li>পরিমাণ, আপনার দর ও ডেলিভারি ঠিকানা দিয়ে অর্ডার পাঠান।</li>
+<li>বড় অর্ডারে আগে ডেলিভারি চার্জ পাঠিয়ে TrxID দিতে হবে। “অপেক্ষা করুন” দেখালে টাকা পাঠাবেন না।</li>
+<li>পণ্য হাতে পাওয়ার পরেই “অর্ডার” পেজে “হ্যাঁ, আমি পণ্যটি পেয়েছি” চাপুন। তারপর রেটিং দিতে পারবেন।</li>
+<li>পণ্য না পেলে বা সমস্যা থাকলে অর্ডার কনফার্মের <b class="days">৭</b> দিনের মধ্যে অভিযোগ করুন। দেরি করলে বিক্রেতার আটকানো পয়েন্ট ফেরত চলে যাবে।</li>
+<li>বিক্রেতার দোষে বাতিল হলে পুরো টাকা ফেরত। ক্রেতার দোষে হলে পরিবহনের খরচ কেটে বাকি ফেরত।</li>
+</ol>
+<h3>🏪 বিক্রেতার নিয়ম</h3>
+<ol>
+<li>শুধু বিক্রেতাকে NID ও ট্রেড লাইসেন্স জমা দিয়ে ভেরিফাই করতে হবে।</li>
+<li>অর্ডার নিশ্চিত করতে ডেলিভারি চার্জের সমান পয়েন্ট থাকতে হবে (১ পয়েন্ট = ১ টাকা)।</li>
+<li>অর্ডার কনফার্ম হলে ডেলিভারি চার্জ যত নেবেন, তত পয়েন্ট আটকে থাকবে (১ পয়েন্ট = ১ টাকা)।</li>
+<li>ডেলিভারি চার্জের সমান পয়েন্ট না থাকলে ক্রেতা আপনার পেমেন্ট নম্বর দেখবেন না। আপনাকে জানানো হবে।</li>
+<li>ক্রেতা পণ্য পেয়েছেন জানালে, অথবা <b class="days">৭</b> দিনের মধ্যে অভিযোগ না হলে পয়েন্ট ফেরত পাবেন।</li>
+<li>ক্রেতা পণ্য পাওয়া অস্বীকার করলে প্রমাণের স্ক্রিনশট দিয়ে কেস করুন। ক্রেতাও প্রমাণ দিয়ে কেস করতে পারবেন।</li>
+<li>অভিযোগ হলে পয়েন্ট আটকে থাকবে। আপনার দোষ প্রমাণ হলে কেটে নেওয়া হবে।</li>
+<li>অ্যাডমিনের ঠিক করা হারে কমিশন পয়েন্ট থেকে কাটা হবে।</li>
+<li>ডিপোজিট করে পয়েন্ট যোগ করতে ও নিজের পয়েন্ট উইথড্র করতে পারবেন। বোনাস পয়েন্ট তোলা যাবে না।</li>
+<li>ভালো রেটিং থাকলে পয়েন্ট কম থাকলেও ১ বা ২টি বাড়তি অর্ডার নেওয়া যাবে। দোষে পয়েন্ট কাটা গেলে ৯০ দিন এই সুযোগ বন্ধ।</li>
+</ol>
+<button type="button" id="rulesOk">আমি পড়েছি ও বুঝেছি</button>
+</dialog>
+<script>
+(() => {
+  const d = document.getElementById('rules'), key = 'sts:rulesSeen';
+  let seen = false;
+  try { seen = !!localStorage.getItem(key); } catch {}
+  const open = () => {
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+    db && db.from('app_config').select('hold_days').eq('id', 1).maybeSingle()
+      .then(r => r.data && d.querySelectorAll('.days').forEach(e => e.textContent = r.data.hold_days.toLocaleString('bn-BD')));
+  };
+  document.getElementById('rulesBtn').onclick = open;
+  document.getElementById('rulesOk').onclick = () => { seen = true; try { localStorage.setItem(key, '1'); } catch {} d.close(); };
+  d.addEventListener('cancel', e => { if (!seen) e.preventDefault(); });
+  if (!seen) open();
 })();
 </script>
 </body>
