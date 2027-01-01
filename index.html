@@ -249,8 +249,8 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   <button type="button" id="balBtn" class="cus" hidden><span>My Balance<small id="balNum">…</small></span></button>
   <div id="money" hidden>
     <div id="myPoints" class="card"></div>
-    <details class="box"><summary><i>＋</i><span>ডিপোজিট<small>টাকা পাঠিয়ে পয়েন্ট নিন</small></span></summary><div id="depBox"></div></details>
-    <details class="box"><summary><i>↑</i><span>উইথড্র<small>পয়েন্ট তুলে টাকা নিন</small></span></summary><div id="wdBox"></div></details>
+    <div id="depBox" class="mf"></div>
+    <div id="wdBox" class="mf"></div>
   </div>
   <form id="edit"><h3>প্রোফাইল বদলান</h3>
     <input name="full_name" placeholder="নাম" required><input name="phone" placeholder="ফোন" required>
@@ -702,21 +702,47 @@ async function depositBox(parent, uid) {
     db.from('app_config').select('deposit_number').eq('id', 1).maybeSingle(),
     db.from('deposits').select().eq('seller_id', uid).order('id', { ascending: false }).limit(5)]);
   if (c.error || r.error) return parent.replaceChildren(el('p', 'ডিপোজিট লোড হয়নি: ' + (c.error || r.error).message));
-  const no = c.data?.deposit_number;
-  const amt = input('কত টাকা পাঠিয়েছেন'), trx = Object.assign(el('input', ''), { placeholder: 'TrxID' });
-  const num = el('b', no || ''), hint = el('small', ''), card = el('div', '');
-  card.className = 'payNo'; card.hidden = true;
-  card.append(hint, num, btn('নম্বর কপি করুন', () => navigator.clipboard.writeText(no).then(() => say('নম্বর কপি হয়েছে।'), () => say('নম্বরটি চেপে ধরে কপি করুন।'))));
-  const how = chips(WAYS, v => {
-    if (!no) return say('ডিপোজিট নম্বর এখনো দেওয়া হয়নি।');
-    hint.textContent = v + ' থেকে এই নম্বরে টাকা পাঠান'; card.hidden = false;
-  });
-  parent.replaceChildren(el('h3', 'কোন মাধ্যমে টাকা পাঠাবেন?'), how, card, amt, trx,
-    btn('ডিপোজিট অনুরোধ পাঠান', () => {
-      if (!no || !how.value || !(amt.value > 0) || !trx.value.trim()) return say('মাধ্যম, পরিমাণ ও TrxID দিন।');
-      act(db.rpc('request_deposit', { p_amount: Number(amt.value), p_method: how.value, p_trx: trx.value.trim() }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
-    }, 'go'),
-    ...r.data.map(d => el('p', taka(d.amount) + ' (' + d.trx + '): ' + ({ pending: 'অপেক্ষমাণ', paid: 'পয়েন্ট যোগ হয়েছে', rejected: 'বাতিল' })[d.status])));
+  const no = c.data?.deposit_number, key = 'sts:dep:' + uid;
+  let d = {};
+  try { d = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
+  const keep = () => { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch {} };
+  const form = el('div', '');
+  const history = r.data.map(x => el('p', taka(x.amount) + ' (' + x.trx + '): ' + ({ pending: 'অপেক্ষমাণ', paid: 'পয়েন্ট যোগ হয়েছে', rejected: 'বাতিল' })[x.status]));
+  const draw = () => {
+    if (!d.ok) {
+      const amt = Object.assign(input('অথবা নিজে পয়েন্ট লিখুন'), { value: d.amt || '' });
+      const sender = Object.assign(el('input', ''), { type: 'tel', placeholder: 'যে নম্বর থেকে টাকা পাঠাবেন', value: d.sender || '' });
+      const how = chips(WAYS, v => { d.way = v; keep(); });
+      const quick = chips([100, 500, 1000, 5000].map(n => [n.toLocaleString('bn-BD'), n]), v => { amt.value = v; d.amt = v; keep(); });
+      const mark = (box, i) => { if (i >= 0) { box.children[i].classList.add('on'); } };
+      how.value = d.way || ''; mark(how, WAYS.findIndex(w => w[1] === d.way));
+      amt.oninput = () => { d.amt = amt.value; keep(); };
+      sender.oninput = () => { d.sender = sender.value; keep(); };
+      form.replaceChildren(el('h3', '১. মাধ্যম বেছে নিন'), how, el('h3', '২. কত পয়েন্ট? (১ পয়েন্ট = ১ টাকা)'), quick, amt,
+        el('h3', '৩. আপনার নম্বর'), sender, btn('কনফার্ম করুন', () => {
+          if (!no) return say('ডিপোজিট নম্বর এখনো দেওয়া হয়নি।');
+          if (!how.value || !(Number(amt.value) > 0) || !/^01\d{9,10}$/.test(sender.value.trim())) return say('মাধ্যম, পয়েন্ট ও সঠিক নম্বর (ইংরেজি সংখ্যায়) দিন।');
+          d = { way: how.value, amt: amt.value, sender: sender.value.trim(), ok: true }; keep(); say(''); draw();
+        }, 'go'));
+    } else {
+      const card = el('div', ''); card.className = 'payNo';
+      card.append(el('small', d.way + ' থেকে ' + taka(d.amt) + ' পাঠান এই নম্বরে'), el('b', no),
+        btn('নম্বর কপি করুন', () => navigator.clipboard.writeText(no).then(() => say('নম্বর কপি হয়েছে।'), () => say('নম্বরটি চেপে ধরে কপি করুন।'))));
+      const trx = Object.assign(el('input', ''), { placeholder: 'ট্রানজ্যাকশন আইডি (TrxID)' });
+      form.replaceChildren(card, el('h3', 'টাকা পাঠানোর পর TrxID দিন'), trx, btn('জমা দিন', () => {
+        const t = trx.value.trim();
+        if (!t) return say('TrxID দিন।');
+        const args = { p_amount: Number(d.amt), p_method: d.way, p_trx: t };
+        act(db.rpc('request_deposit2', { ...args, p_sender: d.sender }).then(async x => {
+          if (x.error?.code === 'PGRST202') x = await db.rpc('request_deposit', args);
+          if (!x.error) { d = {}; keep(); }
+          return x;
+        }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
+      }, 'go'), btn('পেছনের ধাপে যান', () => { d.ok = false; keep(); draw(); }, 'alt'));
+    }
+  };
+  draw();
+  parent.replaceChildren(form, ...history);
 }
 async function adminDeposits(sellers, number) {
   const r = await db.from('deposits').select().eq('status', 'pending').order('id');
@@ -727,7 +753,7 @@ async function adminDeposits(sellers, number) {
     btn('নম্বর সংরক্ষণ করুন', () => act(db.from('app_config').update({ deposit_number: num.value.trim() }).eq('id', 1), 'সংরক্ষণ হয়েছে।')),
     el('h3', 'ডিপোজিট অনুরোধ'), ...empty(r.data.map(d => {
       const u = sellers.find(u => u.id === d.seller_id);
-      const li = el('li', (u?.shop_name || u?.full_name || 'বিক্রেতা') + ': ' + taka(d.amount) + ', ' + d.method + ', TrxID ' + d.trx + ' ');
+      const li = el('li', (u?.shop_name || u?.full_name || 'বিক্রেতা') + ': ' + taka(d.amount) + ', ' + d.method + (d.sender ? ', যে নম্বর থেকে: ' + d.sender : '') + ', TrxID ' + d.trx + ' ');
       const done = ok => act(db.rpc('finish_deposit', { p_id: d.id, p_ok: ok }), 'সম্পন্ন হয়েছে।');
       li.append(sure('টাকা পেয়েছি, পয়েন্ট দিন', () => done(true)), sure('বাতিল', () => done(false)));
       return li;
@@ -1540,6 +1566,7 @@ const show_ = page => { closePage(); say(''); view.classList.add('sub'); page.cl
 const row = (icon, title, sub, en, ...kids) => {
   const back = mk('button', { type: 'button', ariaLabel: 'ফিরে যান', innerHTML: svg('back'), onclick: () => history.state?.sts ? history.back() : closePage() });
   const page = mk('div', { className: 'pg' }, mk('div', { className: 'pgHead' }, back, mk('div', {}, mk('h2', { textContent: title }), mk('small', { textContent: en }))), mk('div', { className: 'pgBody' }, ...kids));
+  page.dataset.k = en;
   pages.push(page);
   const b = mk('button', { type: 'button', className: 'cus' }, ...head(icon, title, sub));
   b.page = page;
@@ -1618,6 +1645,9 @@ acc.onclick = () => { const open = acc.ariaExpanded !== 'true'; acc.ariaExpanded
 const statusBox = mk('div', {});
 const historyRow = row('clock', 'লেনদেনের ইতিহাস', 'Transaction History', 'Transaction History', money);
 const statusRow = row('check', 'পেমেন্টের স্ট্যাটাস', 'Payment Status', 'Payment Status', statusBox);
+$('money').append(
+  row('card', 'ডিপোজিট', 'টাকা পাঠিয়ে পয়েন্ট নিন', 'Deposit', $('depBox')),
+  row('card', 'উইথড্র', 'পয়েন্ট তুলে টাকা নিন', 'Withdraw', $('wdBox')));
 const wallet = row('card', 'আমার লেনদেন', 'নিশ্চিত অর্ডার ও লেনদেন', 'My Transactions', mk('div', { className: 'box' }, acc, pms, payForm), $('money'), historyRow, statusRow,
   mk('div', { className: 'safe' }, mk('span', {}, mk('b', { textContent: 'নিরাপদ লেনদেন' }), mk('small', { textContent: 'আপনার নিরাপত্তাই আমাদের অগ্রাধিকার' })), mk('i', {})));
 wallet.page.querySelector('.pgBody').classList.add('plain');
@@ -1637,6 +1667,16 @@ view.prepend(top, $('state'), $('verify'), $('upload'),
   privacy,
   $('out'));
 view.append(...pages);
+const pgOf = en => pages.find(p => p.dataset.k === en).querySelector('.pgBody');
+[['full_name', '👤 নাম'], ['phone', '📞 ফোন'], ['shop_name', '🏪 দোকানের নাম'], ['district', '📍 জেলা']].forEach(([n, t]) => {
+  const f = $('edit').elements[n], l = mk('label', { textContent: t }); f.before(l); l.append(f);
+});
+const emblem = (en, mark, title, sub) => pgOf(en).prepend(mk('div', { className: 'emblem' }, mk('i', { className: 'ring', textContent: mark }), mk('h3', { textContent: title }), mk('small', { textContent: sub })));
+emblem('My Address', '📍', 'ডেলিভারি ঠিকানা', 'একবার লিখুন, অর্ডারে নিজে বসে যাবে');
+emblem('Privacy & Security', '🔐', 'অ্যাকাউন্ট সুরক্ষা', 'শক্ত পাসওয়ার্ড ব্যবহার করুন');
+emblem('Notifications', '🔔', 'নোটিফিকেশন', 'কী দেখবেন, আপনি ঠিক করুন');
+const eye = mk('button', { type: 'button', className: 'alt', textContent: '👁 পাসওয়ার্ড দেখুন', onclick: () => { $('newpass').type = $('newpass').type === 'password' ? 'text' : 'password'; } });
+$('newpass').after(eye);
 db.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { privacy.open(); say('নিচে নতুন পাসওয়ার্ড দিন।'); }, 1100); });
 
 function drawWish() {
@@ -1675,7 +1715,11 @@ historyRow.onOpen = () => offers(money, data => {
   return [mk('p', { textContent: 'নিশ্চিত অর্ডারের মোট: ' + taka(done.reduce((t, x) => t + total(x), 0)) }), ...done.map(x => txRow(x, x.buyer_id === uid ? 'কেনা' : 'বিক্রি'))];
 });
 statusRow.onOpen = () => offers(statusBox, data => [mk('p', { textContent: 'এখানে অর্ডারের অবস্থা দেখায়। টাকা জমা হয়েছে কি না, তা বিক্রেতার সাথে যাচাই করুন।' }), ...(data.length ? data.map(x => txRow(x, STATUS[x.status])) : [mk('p', { textContent: 'এখনো কোনো অর্ডার নেই।' })])]);
-support.onOpen = () => help.replaceChildren($('contactBox').textContent.trim() || 'যোগাযোগের তথ্য এখনো যোগ করা হয়নি।');
+support.onOpen = () => {
+  const text = $('contactBox').textContent.trim(), tel = text.match(/01\d{9}/)?.[0];
+  help.replaceChildren(mk('i', { className: 'ring', textContent: '🎧' }), mk('h3', { textContent: 'আমরা আপনার পাশে আছি' }), mk('p', { textContent: text || 'যোগাযোগের তথ্য এখনো যোগ করা হয়নি।' }),
+    ...(tel ? [mk('div', { className: 'duo' }, mk('a', { href: 'tel:' + tel, textContent: '📞 কল করুন' }), mk('a', { href: 'https://wa.me/88' + tel, textContent: '💬 WhatsApp' }))] : []));
+};
 
 file.onchange = async () => {
   if (!file.files[0] || !uid) return;
@@ -1781,25 +1825,52 @@ new MutationObserver(() => { const n = orders.textContent.match(/\((\d+)\)/)?.[1
 </script>
 <style>
 #balBtn[hidden]{display:none}
-#money .box{margin-top:12px}
 #money #myPoints{background:linear-gradient(135deg,#2a0b8f,#5b21d6);color:#fff;border:2px solid #ffd76a;border-radius:22px;padding:18px}
 #money #myPoints>b{display:block;font-size:22px;color:#ffd76a}
-#money summary{display:flex;align-items:center;gap:14px;padding:14px;list-style:none;font-weight:700;font-size:18px;color:#2a0b8f;cursor:pointer;background:linear-gradient(#fff,#f1ecff)}
-#money summary::-webkit-details-marker{display:none}
-#money summary i{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:17px;border:2px solid #ffd76a;background:linear-gradient(145deg,#7c3aed,#2a0b8f);color:#fff;font-style:normal;font-size:26px;box-shadow:0 8px 16px #4c1dd959}
-#money summary small{display:block;font-size:12px;font-weight:400;color:#6b6884}
-#money summary::after{content:"";margin-left:auto;width:9px;height:9px;border:solid #4c1dd9;border-width:0 2.5px 2.5px 0;rotate:45deg}
-#money [open]>summary::after{rotate:225deg}
-#money details>div{padding:4px 14px 16px;color:#17113a}
-#money h3{margin:14px 0 8px;font-size:15px;color:#2a0b8f}
-#money input{width:100%;box-sizing:border-box;margin:6px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:14px;background:#fff;color:#17113a;font-size:16px}
+.mf{color:#17113a}
+.mf h3{margin:14px 0 8px;font-size:15px;color:#2a0b8f}
+.mf input{width:100%;box-sizing:border-box;margin:6px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:14px;background:#fff;color:#17113a;font-size:16px}
 .chips{display:flex;gap:8px}
 .chips button{flex:1;min-width:0;margin:0;padding:12px 4px;border:1.5px solid #e4dcfb;border-radius:14px;background:#fff;color:var(--c,#2a0b8f);font-weight:700}
 .chips button.on{background:var(--c,#4c1dd9);border-color:#ffd76a;color:#fff}
 .payNo{margin:10px 0;padding:16px;text-align:center;border-radius:18px;border:2px dashed #7c3aed;background:#f4f0ff}
 .payNo b{display:block;margin:6px 0;font-size:26px;color:#2a0b8f;user-select:all}
 .payNo button{width:auto;margin:0;padding:8px 18px;border:0;border-radius:20px;background:#4c1dd9;color:#fff}
-#money button.go{width:100%;margin:12px 0 4px;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#3b12b9);color:#fff;font-weight:700;font-size:16px}
+.mf button.go{width:100%;margin:12px 0 4px;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#3b12b9);color:#fff;font-weight:700;font-size:16px}
+
+/* প্রিমিয়াম প্রোফাইল পেজ */
+[data-view=profile] .pg .pgHead{background:linear-gradient(120deg,#22087a,#5b21d6);border:2px solid #ffd76a;box-shadow:0 12px 26px #2a0b8f40}
+[data-view=profile] .pg .pgHead h2{color:#fff}[data-view=profile] .pg .pgHead small{color:#ffd76a}
+[data-view=profile] .pg .pgHead button{background:#fff;border:2px solid #ffd76a}
+[data-view=profile] .pg .pgBody:not(.plain){background:linear-gradient(#fff,#f7f4ff);border:1.5px solid #e4dcfb;border-top:5px solid #ffd76a;border-radius:24px;padding:18px 16px;box-shadow:0 14px 34px #2a0b8f1f;color:#17113a}
+[data-view=profile] .pg input:not([type=checkbox]),[data-view=profile] .pg textarea,[data-view=profile] .pg select{width:100%;box-sizing:border-box;margin:7px 0;padding:14px;border:1.5px solid #d9d2f5;border-radius:16px;background:#fff;color:#17113a;font:inherit;box-shadow:inset 0 2px 5px #2a0b8f0d}
+[data-view=profile] .pg input:focus,[data-view=profile] .pg textarea:focus,[data-view=profile] .pg select:focus{outline:0;border-color:#6d28f5;box-shadow:0 0 0 4px #6d28f522}
+body main [data-view=profile] .pg .pgBody button:not(.cus,.pm,.acc,.heart,.danger,.tool,.chips *,.payNo *,.alt){width:100%;margin:10px 0 4px;padding:15px;border:1.5px solid #ffd76a;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#2a0b8f);color:#fff;font-weight:700;font-size:16px;box-shadow:0 10px 20px #4c1dd940}
+[data-view=profile] .pg .pgBody:not(.plain) p,[data-view=profile] .pg .pgBody:not(.plain) li,[data-view=profile] .pg .pgBody:not(.plain) label{display:block;list-style:none;margin:10px 0;padding:14px;background:#fff;border:1px solid #e4dcfb;border-left:4px solid #6d28f5;border-radius:16px;box-shadow:0 6px 14px #2a0b8f12;line-height:1.6}
+[data-view=profile] .pg .pgBody ul,[data-view=profile] .pg .pgBody ol{padding:0}
+[data-view=profile] .pg input[type=checkbox]{width:22px;height:22px;accent-color:#5b21d6;vertical-align:middle}
+[data-view=profile] .pg .pgBody a{color:#4c1dd9;font-weight:700}
+[data-view=profile] .pg .pgBody .tx{border-left:4px solid #ffd76a;box-shadow:0 6px 14px #2a0b8f12}
+[data-view=orders] li{list-style:none;margin:12px 0;padding:16px;background:#fff;color:#17113a;border:1.5px solid #e4dcfb;border-top:4px solid #ffd76a;border-radius:20px;box-shadow:0 10px 24px #2a0b8f17}
+#rules{border:2px solid #ffd76a;border-radius:24px;box-shadow:0 20px 50px #0006}
+#rules h2{padding:14px;border-radius:16px;background:linear-gradient(120deg,#22087a,#5b21d6);color:#ffd76a;text-align:center}
+.emblem,[data-k=Help] .pgBody>div{text-align:center}
+.ring{display:grid;place-items:center;width:88px;height:88px;margin:4px auto 10px;border-radius:50%;font-size:38px;font-style:normal;background:radial-gradient(#fff 55%,#e4d9ff);border:3px solid #ffd76a;box-shadow:0 0 0 8px #6d28f514,0 12px 24px #4c1dd940}
+.emblem h3{margin:12px 0 2px;color:#2a0b8f}.emblem small{display:block;margin-bottom:14px;color:#6b6884}
+[data-view=profile] .pg[data-k="My Profile"] .pgBody label{border:0;background:none;box-shadow:none;padding:0;font-weight:700;color:#4c1dd9}
+[data-view=profile] .pg[data-k="My Address"] .pgBody textarea{min-height:130px;border:2px dashed #8b5cf6;background:#faf8ff}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo a{padding:15px 6px;border-radius:18px;background:#f1ecff;border:1.5px solid #ffd76a;text-decoration:none}
+[data-view=profile] .pg[data-k="Wishlist"] .pgBody p{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid #ffc9da;background:linear-gradient(110deg,#fff,#fff0f5);font-weight:700}
+[data-view=profile] .pg[data-k="Wishlist"] .pgBody .heart{flex:none;border:0;border-radius:20px;padding:8px 14px;background:#d12068;color:#fff}
+[data-view=profile] .pg[data-k="Transaction History"] .pgBody>div>p:first-child{text-align:center;font-size:20px;font-weight:700;color:#ffd76a;background:linear-gradient(135deg,#22087a,#6d28f5);border:2px solid #ffd76a;padding:24px 14px}
+[data-view=profile] .pg[data-k="Transaction History"] .pgBody .tx{margin-left:18px;position:relative;overflow:visible}
+[data-view=profile] .pg[data-k="Transaction History"] .pgBody .tx::before{content:"";position:absolute;left:-18px;top:22px;width:10px;height:10px;border-radius:50%;background:#6d28f5;box-shadow:0 0 0 4px #e4d9ff}
+[data-view=profile] .pg[data-k="Payment Status"] .pgBody .tx>b{align-self:center;padding:6px 12px;border-radius:20px;background:#fff3cc;color:#6b4a00;font-size:13px}
+[data-view=profile] .pg[data-k="Notifications"] .pgBody input[type=checkbox]{appearance:none;width:52px;height:30px;border-radius:20px;background:radial-gradient(circle at 15px 15px,#fff 11px,#c9c3de 12px);margin-right:10px}
+[data-view=profile] .pg[data-k="Notifications"] .pgBody input[type=checkbox]:checked{background:radial-gradient(circle at 37px 15px,#fff 11px,#5b21d6 12px)}
+[data-k=Deposit] .mf h3{padding:8px 14px;border-radius:14px;background:linear-gradient(90deg,#e4d9ff,#fff)}
+[data-k=Withdraw] .mf>p:first-child{text-align:center;font-weight:700;background:linear-gradient(135deg,#22087a,#6d28f5);color:#ffd76a;border:2px solid #ffd76a}
 </style>
 <button type="button" id="rulesBtn" class="cus"><i>📜</i><span>নিয়ম<small>ক্রেতা ও বিক্রেতার নিয়ম</small></span></button>
 <dialog id="rules">
