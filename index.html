@@ -42,9 +42,11 @@ nav button{background:#fff;color:#0f5c5c;border:0;padding:12px 4px}
   </fieldset>
   <button id="go">লগইন করুন</button>
   <button type="button" class="alt" id="switch">নতুন অ্যাকাউন্ট খুলুন</button>
+<button type="button" class="alt" id="forgot">পাসওয়ার্ড ভুলে গেছেন?</button>
 </form>
 <section id="home" hidden>
   <div data-view="home">
+    <ul id="notices"></ul>
     <div class="hero"><b>টাইলসের পাইকারি বাজার</b><br>ছবি দেখুন, দর দিন, সরাসরি কিনুন</div>
     <input id="search" type="search" placeholder="নাম, কোড বা কোম্পানি দিয়ে খুঁজুন">
     <div class="chips"><button type="button" data-cat="সব">সব</button><button type="button" data-cat="ফ্লোর">ফ্লোর</button><button type="button" data-cat="ওয়াল">ওয়াল</button><button type="button" data-cat="আউটডোর">আউটডোর</button><button type="button" data-cat="মোজাইক">মোজাইক</button></div>
@@ -85,13 +87,25 @@ nav button{background:#fff;color:#0f5c5c;border:0;padding:12px 4px}
     <input name="bank" placeholder="ব্যাংক অ্যাকাউন্ট">
     <button>সংরক্ষণ করুন</button>
   </form>
+  <form id="edit"><h3>প্রোফাইল বদলান</h3>
+    <input name="full_name" placeholder="নাম" required><input name="phone" placeholder="ফোন" required>
+    <input name="shop_name" placeholder="দোকানের নাম" required><input name="district" placeholder="জেলা" required>
+    <button>সংরক্ষণ</button></form>
+  <input id="newpass" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)">
+  <button type="button" id="setpass">পাসওয়ার্ড বদলান</button>
   <button class="alt" id="out">লগআউট</button>
+  </div>
+  <div data-view="admin" hidden>
+    <h3>অনুমোদনের অপেক্ষায়</h3><ul id="users"></ul>
+    <h3>অভিযোগ</h3><ul id="complaints"></ul>
+    <h3>নতুন নোটিশ</h3><input id="noticeText" placeholder="নোটিশ লিখুন"><button type="button" id="noticeSend">প্রকাশ করুন</button>
   </div>
   <nav>
     <button type="button" data-tab="home">হোম</button>
     <button type="button" data-tab="orders">অর্ডার</button>
     <button type="button" data-tab="sell" id="sellTab" hidden>বিক্রি করুন</button>
     <button type="button" data-tab="profile">প্রোফাইল</button>
+    <button type="button" data-tab="admin" id="adminTab" hidden>অ্যাডমিন</button>
   </nav>
 </section>
 </main>
@@ -167,6 +181,21 @@ async function show() {
     const li = el('li', x.title + ' — ' + x.price + ' টাকা (ন্যূনতম ' + x.min_order + ', স্টক ' + x.stock + ')');
     li.dataset.cat = x.category;
     li.dataset.text = [x.title, x.code, x.company].join(' ').toLowerCase();
+    const more = el('details', ''), info = el('p', '');
+    more.append(el('summary', 'বিক্রেতার তথ্য'), info);
+    more.ontoggle = async () => { const r = await db.rpc('shop_info', { s: x.seller_id }); info.textContent = r.data || 'তথ্য পাওয়া যায়নি'; };
+    li.append(more);
+    if (x.seller_id === user.id) {
+      const price = input('নতুন দাম'), stock = input('নতুন স্টক');
+      price.value = x.price; price.step = 'any'; stock.value = x.stock; stock.min = 0;
+      li.append(price, stock,
+        btn('আপডেট করুন', () => act(db.from('products').update({ price: price.value, stock: stock.value }).eq('id', x.id), 'আপডেট হয়েছে।')),
+        btn('মুছে ফেলুন', async () => {
+          const r = await db.from('products').delete().eq('id', x.id);
+          if (r.error) return say('প্রস্তাব থাকা টাইলস মোছা যায় না, স্টক ০ করুন।');
+          await show(); say('মুছে ফেলা হয়েছে।');
+        }, 'alt'));
+    }
     if (x.code) li.append(el('p', 'কোড: ' + x.code + ' · কোম্পানি: ' + x.company + ' · সাইজ: ' + x.size + ' · সর্বোচ্চ: ' + x.max_order + ' বর্গফুট'));
     if (x.image_path) li.prepend(Object.assign(document.createElement('img'), {
       src: db.storage.from('tiles').getPublicUrl(x.image_path).data.publicUrl, alt: x.title, style: 'display:block;width:100%;border-radius:8px'
@@ -207,8 +236,21 @@ async function show() {
       const n = r.data;
       li.append(el('p', n ? 'বিকাশ: ' + (n.bkash || '—') + ' | নগদ: ' + (n.nagad || '—') + ' | ব্যাংক: ' + (n.bank || '—') : 'বিক্রেতা এখনো নম্বর দেননি।'));
     }
+    if (x.status === 'accepted') {
+      const stars = input('রেটিং ১-৫'), note = Object.assign(input('মন্তব্য বা অভিযোগ'), { type: 'text' });
+      stars.max = 5;
+      li.append(stars, note,
+        btn('রেটিং দিন', () => act(db.from('reviews').insert({ offer_id: x.id, stars: stars.value, comment: note.value }), 'রেটিং জমা হয়েছে।')),
+        btn('অভিযোগ করুন', () => act(db.from('complaints').insert({ offer_id: x.id, message: note.value }), 'অভিযোগ জমা হয়েছে।'), 'alt'));
+    }
     return li;
   }));
+  const waiting = o.data.filter(x => (x.seller_id === user.id && x.status === 'pending') || (x.buyer_id === user.id && x.status === 'countered')).length;
+  document.querySelector('[data-tab=orders]').textContent = 'অর্ডার' + (waiting ? ' (' + waiting + ')' : '');
+  ['full_name','phone','shop_name','district'].forEach(k => $('edit').elements[k].value = p[k]);
+  const n = await db.from('notices').select().order('id', { ascending: false }).limit(3);
+  $('notices').replaceChildren(...(n.data || []).map(x => el('li', '📢 ' + x.body)));
+  await admin();
   $('offers').replaceChildren(...(items.length ? items : [el('li', 'কোনো প্রস্তাব নেই।')]));
 }
 
@@ -253,6 +295,47 @@ $('search').oninput = filter;
 all('.chips button').forEach(b => b.onclick = () => { cat = b.dataset.cat; filter(); });
 all('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 tab('home');
+
+async function admin() {
+  const a = await db.rpc('is_admin');
+  $('adminTab').hidden = !a.data;
+  if (!a.data) return;
+  const u = await db.from('profiles').select().eq('status', 'pending');
+  $('users').replaceChildren(...(u.data || []).map(x => {
+    const li = el('li', x.full_name + ' · ' + x.shop_name + ' · ' + x.role + ' · ' + x.phone);
+    const set = v => act(db.rpc('set_status', { u: x.id, v }), 'সম্পন্ন হয়েছে।');
+    li.append(btn('লাইসেন্স দেখুন', async () => {
+      const files = (await db.storage.from('licenses').list(x.id)).data || [];
+      if (!files.length) return alert('লাইসেন্স জমা দেয়নি।');
+      for (const f of files) {
+        const r = await db.storage.from('licenses').createSignedUrl(x.id + '/' + f.name, 300);
+        if (r.data) li.append(Object.assign(el('a', 'ফাইল খুলুন '), { href: r.data.signedUrl, target: '_blank' }));
+      }
+    }, 'alt'), btn('অনুমোদন', () => set('approved')), btn('বাতিল', () => set('rejected'), 'alt'));
+    return li;
+  }));
+  const c = await db.from('complaints').select().order('id', { ascending: false });
+  $('complaints').replaceChildren(...(c.data || []).map(x => el('li', 'অর্ডার ' + x.offer_id + ': ' + x.message)));
+}
+$('noticeSend').onclick = () => act(db.from('notices').insert({ body: $('noticeText').value }), 'প্রকাশ হয়েছে।');
+$('edit').onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(new FormData(e.target));
+  const { data: { user } } = await db.auth.getUser();
+  act(db.from('profiles').update(row).eq('id', user.id), 'প্রোফাইল বদলেছে।');
+};
+$('setpass').onclick = async () => {
+  const { error } = await db.auth.updateUser({ password: $('newpass').value });
+  say(error ? error.message : 'পাসওয়ার্ড বদলেছে।');
+};
+$('forgot').onclick = async () => {
+  if (!$('email').value) return say('আগে ইমেইল লিখুন।');
+  const { error } = await db.auth.resetPasswordForEmail($('email').value, { redirectTo: location.href.split('#')[0] });
+  say(error ? error.message : 'ইমেইলে রিসেট লিংক পাঠানো হয়েছে।');
+};
+db && db.auth.onAuthStateChange(ev => {
+  if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { tab('profile'); say('নিচে নতুন পাসওয়ার্ড দিন।'); }, 1000);
+});
 
 $('verify').onclick = () => { $('upload').hidden = false; };
 
