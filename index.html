@@ -231,9 +231,12 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   </section>
   <form id="add" hidden>
     <h3>নতুন পণ্য যোগ করুন</h3>
-    <input name="title" placeholder="পণ্যের নাম" required>
-    <select name="category" data-title="পণ্যের ধরন"><option>ইলেকট্রনিক্স</option><option>ফার্নিচার</option><option>পোশাক</option><option>যানবাহন</option><option>ঘরের জিনিস</option><option>টাইলস</option><option>অন্যান্য</option></select><div class="psec">পণ্য অনুযায়ী দরকারি তালিকা</div><div id="chk" class="chk"></div><input type="hidden" name="checklist">
-<select name="condition" required><option value="">নতুন না পুরাতন?</option><option value="new">নতুন</option><option value="used">পুরাতন</option></select>
+    <div class="fl"><span>পণ্যের নাম</span><input name="title" placeholder="যেমন: কটন শার্ট" required></div>
+    <div class="fl"><span>পণ্যের ধরন</span><select name="category" data-title="পণ্যের ধরন"><option>ইলেকট্রনিক্স</option><option>ফার্নিচার</option><option>পোশাক</option><option>যানবাহন</option><option>ঘরের জিনিস</option><option>টাইলস</option><option>অন্যান্য</option></select></div>
+    <div class="psec">পণ্য অনুযায়ী দরকারি তালিকা</div>
+    <div id="chk" class="chk"></div>
+    <input type="hidden" name="checklist">
+    <div class="fl"><span>পণ্যের অবস্থা</span><select name="condition" required data-title="নতুন না পুরাতন?"><option value="">নতুন না পুরাতন?</option><option value="new">নতুন</option><option value="used">পুরাতন</option></select></div>
     <div class="psec">পণ্যের ছবি</div>
     <div class="pdrop" id="pdrop">
       <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
@@ -244,15 +247,34 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
       </div>
       <img id="pprev" alt="" hidden>
     </div>
-    <input name="code" placeholder="কোড নম্বর">
-    <input name="company" placeholder="কোম্পানির নাম">
-    <input name="size" placeholder="সাইজ বা মডেল (না থাকলে খালি রাখুন)">
-    <input name="max_order" value="1" type="number" min="1" placeholder="সর্বোচ্চ অর্ডার" required>
-    <input name="price" type="number" min="0.01" step="0.01" placeholder="প্রতিটির (বা প্রতি এককের) দাম, টাকা" required>
-    <input name="min_order" value="1" type="number" min="1" placeholder="ন্যূনতম অর্ডার" required>
-    <input name="stock" value="1" type="number" min="0" placeholder="স্টক" required>
+    <div class="psec">সাইজ ও মাপ</div>
+    <div id="spShirt" class="spec" hidden>
+      <span class="flt">সাইজ বাছুন (একাধিক বাছতে পারবেন)</span>
+      <div class="szChips"><button type="button" class="szb" data-v="XS">XS</button><button type="button" class="szb" data-v="S">S</button><button type="button" class="szb" data-v="M">M</button><button type="button" class="szb" data-v="L">L</button><button type="button" class="szb" data-v="XL">XL</button><button type="button" class="szb" data-v="XXL">XXL</button><button type="button" class="szb" data-v="3XL">3XL</button></div>
+      <div class="fl"><span>মাপ (বুক × লম্বা, ইঞ্চি)</span><input id="shirtDim" placeholder="যেমন: ৪০ × ২৮"></div>
+    </div>
+    <div id="spDim" class="spec" hidden>
+      <div class="fl"><span id="dimLbl">মাপ</span><input id="dimIn" placeholder="যেমন: ২৪ × ২৪ ইঞ্চি"></div>
+    </div>
+    <div id="spText" class="spec">
+      <div class="fl"><span>মডেল বা সাইজ</span><input id="txtIn" placeholder="না থাকলে খালি রাখুন"></div>
+    </div>
+    <input type="hidden" name="size">
+    <div class="psec">কোড ও কোম্পানি</div>
+    <div class="grid2">
+      <div class="fl"><span>কোড নম্বর</span><input name="code" placeholder="যেমন: TS-1024"></div>
+      <div class="fl"><span>কোম্পানির নাম</span><input name="company" placeholder="যেমন: Aarong"></div>
+    </div>
+    <div class="psec">দাম, ডেলিভারি ও স্টক</div>
+    <div class="grid2">
+      <div class="fl"><span>দাম (প্রতি এককের, টাকা)</span><input name="price" type="number" min="0.01" step="0.01" placeholder="যেমন: ৫০০" required></div>
+      <div class="fl"><span>ডেলিভারি চার্জ (টাকা)</span><input name="delivery_charge" type="number" min="0" step="0.01" value="0" placeholder="০ হলে বিনামূল্যে" required></div>
+      <div class="fl"><span>ন্যূনতম অর্ডার</span><input name="min_order" value="1" type="number" min="1" required></div>
+      <div class="fl"><span>সর্বোচ্চ অর্ডার</span><input name="max_order" value="1" type="number" min="1" required></div>
+      <div class="fl"><span>মোট স্টক</span><input name="stock" value="1" type="number" min="0" required></div>
+    </div>
     <div class="psec">পণ্যের বিবরণ</div>
-    <textarea name="description" rows="3" placeholder="পণ্য সম্পর্কে লিখুন (অবস্থা, বিশেষ বৈশিষ্ট্য, কী কী আছে)"></textarea>
+    <div class="fl"><span>বিবরণ</span><textarea name="description" rows="3" placeholder="পণ্য সম্পর্কে লিখুন (অবস্থা, বিশেষ বৈশিষ্ট্য, কী কী আছে)"></textarea></div>
     <button>যোগ করুন</button>
   </form>
   </div>
@@ -416,6 +438,7 @@ async function show() {
     const li = el('li', '');
     li.append(el('b', '৳ ' + x.price), el('span', x.title), el('small', x.condition === 'used' ? 'পুরাতন ' : 'নতুন '), el('small', (x.company || '') + ' ' + (x.size || '')), el('p', 'ন্যূনতম ' + x.min_order + ' · স্টক ' + x.stock));
     li.dataset.cat = x.category;
+    li.append(el('small', 'ডেলিভারি: ' + (Number(x.delivery_charge) > 0 ? '৳' + x.delivery_charge : 'বিনামূল্যে')));
     li.dataset.text = [x.title, x.code, x.company].join(' ').toLowerCase();
     const more = el('details', ''), info = el('p', '');
     more.append(el('summary', 'বিক্রেতার তথ্য'), info);
@@ -2429,6 +2452,7 @@ async function sellerDash(p, uid) {
     const ta = document.createElement('textarea'); ta.rows = 3; ta.value = x.description || ''; ta.placeholder = 'এই পণ্য সম্পর্কে লিখুন...';
     card.append(head);
     if (x.checklist) card.append(el('small', 'তালিকা: ' + x.checklist));
+    card.append(el('small', 'ডেলিভারি চার্জ: ' + (Number(x.delivery_charge) > 0 ? '৳' + x.delivery_charge : 'বিনামূল্যে')));
     card.append(ta, btn('বিবরণ সংরক্ষণ', () => act(db.from('products').update({ description: ta.value.trim() }).eq('id', x.id), 'বিবরণ সংরক্ষণ হয়েছে।'), 'sdSave'));
     return card;
   }));
@@ -2503,5 +2527,66 @@ body #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:100px;z-index:6
 /* ছোট স্ক্রিন */
 @media (max-width:360px){body .trust{grid-template-columns:1fr}}
 </style>
+<style>
+/* পণ্য যোগের ফর্ম: লেবেল, সাইজ চিপ, গ্রিড */
+#add .fl{display:flex;flex-direction:column;gap:6px}
+#add .fl>span,#add .flt{font-size:14px;font-weight:700;color:#2a0b8f;padding-left:4px}
+#add .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#add .spec{display:flex;flex-direction:column;gap:10px}
+#add .szChips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+#add button.szb{width:auto!important;margin:0!important;padding:10px 16px!important;border-radius:14px!important;border:1.5px solid #d9d2f5!important;background:#fff!important;color:#2a0b8f!important;font-weight:700!important;box-shadow:none!important;transition:all .2s}
+#add button.szb.on{background:linear-gradient(135deg,#7c3aed,#22087a)!important;color:#fff!important;border-color:#ffd76a!important;box-shadow:0 10px 18px -10px #4c1dd9aa!important}
+@media (max-width:360px){#add .grid2{grid-template-columns:1fr}}
+</style>
+<script>
+// পণ্যের ধরন অনুযায়ী সাইজ/মাপের ঘর দেখানো ও একটি "size" মান তৈরি করা
+(() => {
+  const form = document.getElementById('add');
+  const sel = form.querySelector('select[name=category]');
+  const hidSize = form.querySelector('input[name=size]');
+  const spShirt = document.getElementById('spShirt');
+  const spDim = document.getElementById('spDim');
+  const spText = document.getElementById('spText');
+  const dimLbl = document.getElementById('dimLbl');
+  const dimIn = document.getElementById('dimIn');
+  const shirtDim = document.getElementById('shirtDim');
+  const txtIn = document.getElementById('txtIn');
+  const chips = [...form.querySelectorAll('.szb')];
+  let last = null;
+  const DIM = {
+    'টাইলস': 'মাপ (দৈর্ঘ্য × প্রস্থ, ইঞ্চি বা মিমি)',
+    'ফার্নিচার': 'মাপ (দৈর্ঘ্য × প্রস্থ × উচ্চতা, ইঞ্চি)',
+    'ঘরের জিনিস': 'মাপ (দৈর্ঘ্য × প্রস্থ × উচ্চতা, ইঞ্চি)'
+  };
+  const compose = () => {
+    const c = sel.value, parts = [];
+    if (c === 'পোশাক') {
+      const on = chips.filter(b => b.classList.contains('on')).map(b => b.dataset.v);
+      if (on.length) parts.push('সাইজ: ' + on.join(', '));
+      if (shirtDim.value.trim()) parts.push('মাপ: ' + shirtDim.value.trim() + ' ইঞ্চি (বুক × লম্বা)');
+    } else if (DIM[c]) {
+      if (dimIn.value.trim()) parts.push('মাপ: ' + dimIn.value.trim());
+    } else if (txtIn.value.trim()) {
+      parts.push(txtIn.value.trim());
+    }
+    hidSize.value = parts.join(' · ');
+  };
+  const show = () => {
+    last = sel.value;
+    const c = sel.value;
+    spShirt.hidden = c !== 'পোশাক';
+    spDim.hidden = !DIM[c];
+    dimLbl.textContent = DIM[c] || 'মাপ';
+    spText.hidden = c === 'পোশাক' || !!DIM[c];
+    compose();
+  };
+  chips.forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); compose(); }));
+  [shirtDim, dimIn, txtIn].forEach(i => i.addEventListener('input', compose));
+  sel.addEventListener('change', show);
+  setInterval(() => { if (sel.value !== last) show(); }, 400);
+  form.addEventListener('reset', () => setTimeout(() => { chips.forEach(b => b.classList.remove('on')); show(); }, 0));
+  show();
+})();
+</script>
 </body>
 </html>
