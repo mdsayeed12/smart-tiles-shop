@@ -120,6 +120,23 @@ nav [data-tab=sell]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 nav [data-tab=profile]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 21c0-9 18-9 18 0z'/%3E%3C/svg%3E")}
 nav [data-tab=admin]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 6 4 9 8 11 4-2 8-5 8-11V5z'/%3E%3C/svg%3E")}
 body #sellTab::before{background:currentColor;color:#f59e0b;border-radius:0;width:24px;height:24px}
+
+/* অ্যাডমিন */
+body.adm nav{display:none} body.adm main{max-width:1100px;padding-bottom:90px}
+.aside{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:1px solid #e7e4f5;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+.aside button{margin:0;padding:10px 0;border:0;background:none;color:#5b5675;font-size:11px}
+.aside button.on{background:#ede9fe;color:#4c1dd9}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stats div{background:#fff;border:1px solid #e7e4f5;border-radius:14px;padding:14px;color:#5b5675}
+.stats b{display:block;font-size:24px;color:#130a3d}
+.chart{display:flex;gap:8px;height:170px}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px}
+.chart i{display:block;background:#4c1dd9;border-radius:6px 6px 0 0}
+@media(min-width:900px){
+.aside{top:80px;right:auto;width:200px;display:flex;flex-direction:column;gap:4px;border-right:1px solid #e7e4f5;padding:12px}
+.aside button{font-size:15px;text-align:left;padding:12px}
+body.adm main{margin-left:224px}
+.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -197,14 +214,19 @@ body #sellTab::before{background:currentColor;color:#f59e0b;border-radius:0;widt
   <button class="alt" id="out">লগআউট</button>
   </div>
   <div data-view="admin" hidden>
-    <form id="site" class="card"><h3>ব্যানার ও তথ্য বদলান</h3>
+    <div class="aside"><button type="button" data-go="dash">ড্যাশবোর্ড</button><button type="button" data-go="ord">অর্ডার</button><button type="button" data-go="prod">পণ্য</button><button type="button" data-go="ppl">ব্যবহারকারী</button><button type="button" data-go="web">সেটিংস</button><button type="button" id="leave">সাইটে ফিরুন</button></div>
+    <section data-pane="dash"><h2>ড্যাশবোর্ড</h2><div id="stats" class="stats"></div>
+      <div class="card"><h3>গত ৭ দিনের নিশ্চিত বিক্রি</h3><div id="chart" class="chart"></div></div>
+      <div class="card"><h3>সাম্প্রতিক অর্ডার</h3><ul id="recent"></ul></div>
+      <div class="card"><h3>নতুন নোটিশ</h3><input id="noticeText" placeholder="নোটিশ লিখুন"><button type="button" id="noticeSend">প্রকাশ করুন</button></div></section>
+    <section data-pane="ord"><h2>অর্ডার</h2><select id="ordFilter"><option value="">সব অবস্থা</option><option value="pending">অপেক্ষমাণ</option><option value="countered">পাল্টা প্রস্তাব</option><option value="accepted">নিশ্চিত</option><option value="rejected">বাতিল</option></select><ul id="aOrders"></ul></section>
+    <section data-pane="prod"><h2>পণ্য</h2><input id="pFind" type="search" placeholder="পণ্য খুঁজুন"><ul id="aProducts"></ul></section>
+    <section data-pane="ppl"><h2>অনুমোদনের অপেক্ষায়</h2><ul id="users"></ul><h2>সব ব্যবহারকারী</h2><input id="uFind" type="search" placeholder="নাম, দোকান বা ফোন"><ul id="aUsers"></ul><h2>অভিযোগ</h2><ul id="complaints"></ul></section>
+    <section data-pane="web"><h2>ব্যানার ও ওয়েবসাইট</h2><form id="site" class="card"><h3>ব্যানার ও তথ্য বদলান</h3>
       <label>ব্যানারের ছবি<input id="banner" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <input name="title" placeholder="ব্যানারের শিরোনাম"><input name="subtitle" placeholder="ছোট লেখা">
       <input name="offer" placeholder="অফারের লেখা"><input name="contact" placeholder="ফোন, ঠিকানা">
-      <button>সংরক্ষণ</button></form>
-    <h3>অনুমোদনের অপেক্ষায়</h3><ul id="users"></ul>
-    <h3>অভিযোগ</h3><ul id="complaints"></ul>
-    <h3>নতুন নোটিশ</h3><input id="noticeText" placeholder="নোটিশ লিখুন"><button type="button" id="noticeSend">প্রকাশ করুন</button>
+      <button>সংরক্ষণ</button></form></section>
   </div>
   <nav>
     <button type="button" data-tab="home" data-icon="🏠">হোম</button>
@@ -402,6 +424,7 @@ function tab(name) {
   all('[data-view]').forEach(v => v.hidden = v.dataset.view !== name);
   all('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   say('');
+  document.body.classList.toggle('adm', name === 'admin' && !$('adminTab').hidden);
   scrollTo(0, 0);
 }
 $('search').oninput = filter;
@@ -413,6 +436,67 @@ all('.chips button').forEach(b => b.onclick = () => { cat = b.dataset.cat; filte
 all('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 tab('home');
 
+const STATUS = { pending: 'অপেক্ষমাণ', countered: 'পাল্টা প্রস্তাব', accepted: 'নিশ্চিত', rejected: 'বাতিল' };
+const taka = n => '৳ ' + Number(n).toLocaleString('bn-BD');
+const total = o => o.qty * (o.counter_price || o.price);
+let aData = { o: [], p: [], u: [] };
+const empty = list => list.length ? list : [el('li', 'কিছু নেই।')];
+const orderRow = o => el('li', (o.products?.title || 'পণ্য') + ' · ' + o.qty + ' বর্গফুট · ' + taka(total(o)) + ' · ' + STATUS[o.status]);
+function lists() {
+  const f = $('ordFilter').value, pq = $('pFind').value.trim().toLowerCase(), uq = $('uFind').value.trim().toLowerCase();
+  $('aOrders').replaceChildren(...empty(aData.o.filter(o => !f || o.status === f).map(orderRow)));
+  $('aProducts').replaceChildren(...empty(aData.p.filter(x => [x.title, x.code, x.company].join(' ').toLowerCase().includes(pq)).map(x => {
+    const li = el('li', x.title + ' · ' + (x.company || '')), price = input('দাম'), stock = input('স্টক');
+    price.value = x.price; price.step = 'any'; stock.value = x.stock; stock.min = 0;
+    const change = async (q, done) => {
+      const r = await q.eq('id', x.id).select();
+      if (r.error || !r.data.length) return alert('বদলানো যায়নি। Supabase-এ অ্যাডমিনের অনুমতি বা এই পণ্যের অর্ডার আছে কি না দেখুন।');
+      await show(); say(done);
+    };
+    li.append(el('small', 'দাম (টাকা) ও স্টক (বর্গফুট)'), price, stock,
+      btn('আপডেট করুন', () => change(db.from('products').update({ price: price.value, stock: stock.value }), 'আপডেট হয়েছে।')),
+      btn('মুছে ফেলুন', () => { const b = li.lastChild; if (b.dataset.sure) return change(db.from('products').delete(), 'মুছে ফেলা হয়েছে।'); b.dataset.sure = 1; b.textContent = 'নিশ্চিত? আবার চাপুন'; }, 'alt'));
+    return li;
+  })));
+  $('aUsers').replaceChildren(...empty(aData.u.filter(x => [x.full_name, x.shop_name, x.phone].join(' ').toLowerCase().includes(uq)).map(x =>
+    el('li', x.full_name + ' · ' + x.shop_name + ' · ' + (x.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা') + ' · ' + x.phone + ' · ' + x.district))));
+}
+async function dash() {
+  const [o, p, u] = await Promise.all([
+    db.from('offers').select('*, products(title)').order('created_at', { ascending: false }),
+    db.from('products').select().order('created_at', { ascending: false }),
+    db.from('profiles').select()]);
+  const bad = o.error || p.error || u.error;
+  if (bad) say(bad.message);
+  aData = { o: o.data || [], p: p.data || [], u: u.data || [] };
+  const done = aData.o.filter(x => x.status === 'accepted');
+  const card = (label, v) => { const d = el('div', label); d.append(el('b', v)); return d; };
+  $('stats').replaceChildren(
+    card('মোট নিশ্চিত বিক্রি', taka(done.reduce((t, x) => t + total(x), 0))),
+    card('অপেক্ষমাণ অর্ডার', aData.o.filter(x => x.status === 'pending').length),
+    card('মোট পণ্য', aData.p.length),
+    card('অনুমোদন বাকি', aData.u.filter(x => x.status === 'pending').length));
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const sums = days.map(d => done.filter(x => new Date(x.created_at).toDateString() === d.toDateString()).reduce((t, x) => t + total(x), 0));
+  const max = Math.max(1, ...sums);
+  $('chart').replaceChildren(...days.map((d, i) => {
+    const col = el('div', ''), bar = el('i', '');
+    bar.style.height = (sums[i] / max * 110) + 'px';
+    col.append(el('span', sums[i] ? taka(sums[i]) : ''), bar, el('span', d.toLocaleDateString('bn-BD', { weekday: 'short' })));
+    return col;
+  }));
+  $('recent').replaceChildren(...empty(aData.o.slice(0, 5).map(orderRow)));
+  lists();
+}
+function pane(k) {
+  all('[data-pane]').forEach(x => x.hidden = x.dataset.pane !== k);
+  all('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === k));
+  scrollTo(0, 0);
+}
+all('[data-go]').forEach(b => b.onclick = () => pane(b.dataset.go));
+pane('dash');
+$('leave').onclick = () => tab('home');
+$('ordFilter').onchange = $('pFind').oninput = $('uFind').oninput = lists;
 async function admin() {
   const a = await db.rpc('is_admin');
   $('adminTab').hidden = !a.data;
@@ -431,6 +515,7 @@ async function admin() {
     }, 'alt'), btn('অনুমোদন', () => set('approved')), btn('বাতিল', () => set('rejected'), 'alt'));
     return li;
   }));
+  await dash();
   const c = await db.from('complaints').select().order('id', { ascending: false });
   $('complaints').replaceChildren(...(c.data || []).map(x => el('li', 'অর্ডার ' + x.offer_id + ': ' + x.message)));
 }
