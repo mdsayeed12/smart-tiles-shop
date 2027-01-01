@@ -236,6 +236,7 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   <button id="verify">ভেরিফাই করুন</button>
   <div id="upload" hidden>
     <label>ট্রেড লাইসেন্স (ছবি বা PDF, ৫ MB পর্যন্ত)<input id="file" type="file" accept="image/jpeg,image/png,application/pdf"></label>
+    <label>এনআইডি কার্ড (ছবি বা PDF)<input id="nid" type="file" accept="image/jpeg,image/png,application/pdf"></label>
     <button id="send">আপলোড করুন</button>
   </div>
   <form id="pay" hidden>
@@ -405,6 +406,7 @@ async function show() {
   if (!t.data.length) $('list').append(el('li', 'এখনো কোনো পণ্য যোগ হয়নি।'));
 
   $('pay').hidden = !(mine && p.role === 'seller');
+  if (!$('pay').hidden) sellerPoints(user.id);
   if (!$('pay').hidden) {
     const r = await db.from('payment_info').select().eq('seller_id', user.id).maybeSingle();
     if (r.data) ['bkash','nagad','bank'].forEach(k => $('pay').elements[k].value = r.data[k] || '');
@@ -423,7 +425,7 @@ async function show() {
       li.append(info);
     }
     if (!seller && x.status === 'accepted') {
-      li.append(el('p', 'পণ্য হাতে পাওয়ার পর টাকা দেবেন।'));
+      li.append(el('p', x.pay_full ? 'আপনি পুরো টাকা আগেই দিয়েছেন।' : x.charge_paid ? 'ডেলিভারি চার্জ দেওয়া হয়েছে। পণ্যের দাম হাতে পাওয়ার পর দেবেন।' : 'পণ্য হাতে পাওয়ার পর টাকা দেবেন।'));
     }
     if (x.status === 'accepted') {
       const stars = input('রেটিং ১-৫'), note = Object.assign(input('মন্তব্য বা অভিযোগ'), { type: 'text' });
@@ -432,6 +434,7 @@ async function show() {
         btn('রেটিং দিন', () => act(db.from('reviews').insert({ offer_id: x.id, stars: stars.value, comment: note.value }), 'রেটিং জমা হয়েছে।')),
         btn('অভিযোগ করুন', () => act(db.from('complaints').insert({ offer_id: x.id, message: note.value }), 'অভিযোগ জমা হয়েছে।'), 'alt'));
     }
+    await chargeStep(li, x, seller);
     return li;
   }));
   const waiting = o.data.filter(x => (x.seller_id === user.id && x.status === 'pending') || (x.buyer_id === user.id && x.status === 'countered')).length;
@@ -494,6 +497,90 @@ tab('home');
 const STATUS = { pending: 'অপেক্ষমাণ', countered: 'পাল্টা প্রস্তাব', accepted: 'নিশ্চিত', rejected: 'বাতিল' };
 const taka = n => '৳ ' + Number(n).toLocaleString('bn-BD');
 const total = o => o.qty * (o.counter_price || o.price);
+const panel = (id, parent) => {
+  let d = $(id);
+  if (!d) { d = el('div', ''); d.id = id; d.className = 'card'; parent[id === 'aPoints' ? 'append' : 'prepend'](d); }
+  return d;
+};
+const tierText = t => taka(t.min_amount) + ' থেকে: ' + Number(t.percent).toLocaleString('bn-BD') + '%';
+async function chargeStep(li, x, seller) {
+  const line = t => { const p = el('p', t); p.style.whiteSpace = 'pre-line'; li.append(p); };
+  if (x.status === 'accepted' && seller && x.charge_paid) line(x.pay_full ? 'ক্রেতা পুরো টাকা দিয়েছে। ডেলিভারিতে কিছু নেবেন না।' : 'ডেলিভারিতে পণ্যের দাম নেবেন: ' + taka(total(x)));
+  if (x.status === 'accepted') { if (!seller && x.seller_info) line('বিক্রেতা:\n' + x.seller_info); return; }
+  if (x.status === 'rejected') { if (x.refund_amount !== null && x.refund_amount !== undefined) line('ফেরত: ' + taka(x.refund_amount) + ' (' + x.refund_note + ')'); return; }
+  const c = await db.from('app_config').select('advance_min').eq('id', 1).maybeSingle();
+  if (!c.data || total(x) < c.data.advance_min) return;
+  const go = (action, value) => act(db.rpc('delivery_step', { p_id: x.id, p_action: action, p_value: value }), 'সম্পন্ন হয়েছে।');
+  const field = hint => Object.assign(el('input', ''), { placeholder: hint });
+  if (x.trx_id) {
+    const why = field('সমস্যা লিখুন');
+    li.append(why, btn('অভিযোগ করুন', () => {
+      if (!why.value.trim()) return say('সমস্যা লিখুন।');
+      act(db.from('complaints').insert({ offer_id: x.id, message: 'অর্ডার #' + x.id + ': ' + why.value.trim() }), 'অভিযোগ জমা হয়েছে।');
+    }, 'alt'));
+  }
+  if (x.delivery_charge) line('ডেলিভারি চার্জ: ' + taka(x.delivery_charge) + (x.trx_id ? '\n' + (x.pay_full ? 'পুরো টাকা পাঠানো হয়েছে: ' + taka(total(x) + Number(x.delivery_charge)) : 'শুধু ডেলিভারি চার্জ পাঠানো হয়েছে') + '\nTrxID: ' + x.trx_id : ''));
+  if (seller && !x.trx_id) {
+    const v = input('ডেলিভারি চার্জ (টাকা)');
+    li.append(v, btn('চার্জ পাঠান', () => go('charge', v.value)));
+  } else if (seller) {
+    line('আপনার বিকাশ বা নগদে টাকা এসেছে কিনা মিলিয়ে দেখুন।');
+    li.append(sure('টাকা পেয়েছি, অর্ডার কনফার্ম', () => go('received')));
+  } else if (!x.delivery_charge) {
+    line('বড় অর্ডার: বিক্রেতা ডেলিভারি চার্জ জানালে আগে সেটা দিতে হবে।');
+  } else {
+    const n = (await db.from('payment_info').select().eq('seller_id', x.seller_id).maybeSingle()).data;
+    line(n ? 'বিকাশ: ' + (n.bkash || '—') + '\nনগদ: ' + (n.nagad || '—') : 'বিক্রেতা এখনো পেমেন্ট নম্বর দেননি।');
+    line('ফেরতের নিয়ম: বিক্রেতার দোষে বাতিল হলে পুরো টাকা ফেরত। ক্রেতার দোষে হলে পরিবহনের খরচ কেটে বাকি ফেরত।');
+    const v = field('TrxID লিখুন');
+    li.append(v, btn('শুধু চার্জ ' + taka(x.delivery_charge) + ' পাঠিয়েছি', () => go('trx', v.value)),
+      btn('পুরো টাকা ' + taka(total(x) + Number(x.delivery_charge)) + ' পাঠিয়েছি', () => go('trxfull', v.value), 'alt'));
+  }
+}
+async function sellerPoints(uid) {
+  const [t, w] = await Promise.all([
+    db.from('commission_tiers').select().order('min_amount'),
+    db.from('wallet_txns').select('amount').eq('seller_id', uid)]);
+  if (t.error || w.error) return;
+  const bal = w.data.reduce((a, x) => a + Number(x.amount), 0);
+  const now = t.data.map(tierText).join('\n') || 'এখন কোনো কমিশন নেই';
+  const key = 'sts:' + uid + ':rates';
+  let old = null;
+  try { old = localStorage.getItem(key); localStorage.setItem(key, now); } catch {}
+  const box = panel('myPoints', $('pay'));
+  const list = el('p', now); list.style.whiteSpace = 'pre-line';
+  box.replaceChildren(el('b', 'আপনার পয়েন্ট: ' + bal.toLocaleString('bn-BD')), el('p', 'কমিশনের হার (১ পয়েন্ট = ১ টাকা)'), list);
+  if (old !== null && old !== now) {
+    box.prepend(el('p', '🔔 কমিশনের হার বদলেছে। নতুন হার নিচে দেখুন।'));
+    say('🔔 কমিশনের হার বদলেছে। "আমার লেনদেন" দেখুন।');
+  }
+}
+async function adminPoints() {
+  const [t, c, u] = await Promise.all([
+    db.from('commission_tiers').select().order('min_amount'),
+    db.from('app_config').select().eq('id', 1).maybeSingle(),
+    db.from('profiles').select().eq('role', 'seller').eq('status', 'approved')]);
+  const box = panel('aPoints', document.querySelector('[data-pane="dash"]'));
+  if (t.error || c.error || u.error) return box.replaceChildren(el('p', 'আগে commission.sql চালান।'));
+  const from = input('কত টাকা থেকে'), pct = input('কত %'), bonus = input('বোনাস পয়েন্ট'), pts = input('পয়েন্ট');
+  from.min = pct.min = bonus.min = '0'; pct.step = 'any'; pts.removeAttribute('min');
+  bonus.value = c.data?.signup_bonus ?? 0;
+  const adv = input('টাকা'); adv.min = '0'; adv.value = c.data?.advance_min ?? 10000;
+  const who = el('select', '');
+  who.append(...u.data.map(x => Object.assign(el('option', (x.shop_name || x.full_name) + ' (' + x.phone + ')'), { value: x.id })));
+  box.replaceChildren(el('h3', 'কমিশনের হার'),
+    ...t.data.map(r => { const row = el('p', tierText(r) + ' '); row.append(sure('মুছুন', () => act(db.from('commission_tiers').delete().eq('min_amount', r.min_amount), 'মুছে ফেলা হয়েছে।'))); return row; }),
+    from, pct, btn('হার সংরক্ষণ করুন', () => {
+      if (from.value === '' || pct.value === '') return say('টাকা ও শতাংশ লিখুন।');
+      act(db.from('commission_tiers').upsert({ min_amount: from.value, percent: pct.value }), 'হার সংরক্ষণ হয়েছে।');
+    }),
+    el('h3', 'নতুন বিক্রেতার বোনাস'), bonus, btn('বোনাস সংরক্ষণ করুন', () => act(db.from('app_config').update({ signup_bonus: bonus.value || 0 }).eq('id', 1), 'বোনাস সংরক্ষণ হয়েছে।')),
+    el('h3', 'কত টাকা থেকে ডেলিভারি চার্জ অগ্রিম'), adv, btn('সীমা সংরক্ষণ করুন', () => act(db.from('app_config').update({ advance_min: adv.value || 0 }).eq('id', 1), 'সংরক্ষণ হয়েছে।')),
+    el('h3', 'বিক্রেতাকে পয়েন্ট দিন'), who, pts, sure('পয়েন্ট যোগ করুন', () => {
+      if (!who.value || !Number(pts.value)) return say('বিক্রেতা ও পয়েন্ট দিন।');
+      act(db.from('wallet_txns').insert({ seller_id: who.value, amount: pts.value }), 'পয়েন্ট যোগ হয়েছে।');
+    }));
+}
 let aData = { o: [], p: [], u: [] };
 const empty = list => list.length ? list : [el('li', 'এখানে এখনো কিছু নেই।')];
 const box = (tag, cls, ...kids) => { const e = el(tag, ''); e.className = cls; e.append(...kids); return e; };
@@ -512,12 +599,24 @@ const orderRow = o => {
   const li = box('li', '', person(o.products?.title || 'পণ্য',
     o.qty + ' পরিমাণ, ' + new Date(o.created_at).toLocaleDateString('bn-BD') + (buyer ? ', ' + buyer.full_name : ''),
     box('div', '', el('b', taka(total(o))), badge(STATUS[o.status], o.status))),
-    o.status === 'rejected' ? '' : sure('অর্ডার বাতিল করুন', () => act(db.rpc('admin_cancel_order', { p_id: o.id }), 'অর্ডার বাতিল হয়েছে।')));
+    o.status === 'rejected' || o.trx_id ? '' : sure('অর্ডার বাতিল করুন', () => act(db.rpc('admin_cancel_order', { p_id: o.id }), 'অর্ডার বাতিল হয়েছে।')));
   const ship = el('div', '');
   ship.style.cssText = 'font-size:14px;line-height:1.8;overflow-wrap:anywhere';
   if (buyer?.phone) ship.append(Object.assign(el('a', '📞 ' + buyer.phone), { href: 'tel:' + buyer.phone }));
   ship.append(el('div', '📍 ' + (o.delivery_address || 'ঠিকানা দেওয়া নেই') + (buyer?.district ? ' (জেলা: ' + buyer.district + ')' : '')));
   li.append(ship);
+  if (o.trx_id) {
+    ship.append(el('div', 'অর্ডার #' + o.id + ', TrxID: ' + o.trx_id + ', পাঠানো: ' + taka(Number(o.delivery_charge) + (o.pay_full ? total(o) : 0))));
+    if (o.status === 'rejected') ship.append(el('div', 'ফেরত: ' + taka(o.refund_amount) + ' (' + o.refund_note + ')'));
+    else {
+      const amt = input('ফেরত দেওয়া টাকা'), why = el('input', '');
+      amt.min = '0'; why.placeholder = 'বাতিলের কারণ';
+      li.append(amt, why, sure('ফেরত যাচাই করেছি, বাতিল করুন', () => {
+        if (amt.value === '' || !why.value.trim()) return say('ফেরতের টাকা ও কারণ লিখুন।');
+        act(db.rpc('admin_refund_cancel', { p_id: o.id, p_amount: amt.value, p_note: why.value }), 'অর্ডার বাতিল হয়েছে।');
+      }));
+    }
+  }
   if (o.status === 'pending' || o.status === 'countered') {
     const info = el('textarea', '');
     info.rows = 3; info.style.cssText = 'width:100%;box-sizing:border-box';
@@ -630,6 +729,7 @@ async function admin() {
   const a = await db.rpc('is_admin');
   $('adminTab').hidden = !a.data;
   if (!a.data) return;
+  adminPoints();
   const u = await db.from('profiles').select().eq('status', 'pending');
   $('users').replaceChildren(...empty((u.data || []).map(x => {
     const li = box('li', '', person(x.full_name, [x.shop_name, x.phone].join(', '), badge(x.role === 'seller' ? 'বিক্রেতা' : 'ক্রেতা', 'pending')));
@@ -714,13 +814,17 @@ $('site').onsubmit = async e => {
 $('verify').onclick = () => { $('upload').hidden = false; };
 
 $('send').onclick = async () => {
-  const f = $('file').files[0];
-  if (!f) return say('আগে ফাইল বাছাই করুন।');
+  const docs = [['license', $('file').files[0]], ['nid', $('nid').files[0]]].filter(x => x[1]);
+  if (!docs.length) return say('আগে ফাইল বাছাই করুন।');
   say('আপলোড হচ্ছে...');
   const { data: { user } } = await db.auth.getUser();
-  const path = user.id + '/' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
-  const { error } = await db.storage.from('licenses').upload(path, f);
-  say(error ? error.message : 'লাইসেন্স জমা হয়েছে। অনুমোদনের অপেক্ষা করুন।');
+  if (user.user_metadata.role === 'seller' && docs.length < 2) return say('এনআইডি ও লাইসেন্স দুটোই দিন।');
+  let error;
+  for (const [kind, f] of docs) {
+    ({ error } = await db.storage.from('licenses').upload(user.id + '/' + kind + '-' + Date.now() + '.' + f.name.split('.').pop().toLowerCase(), f));
+    if (error) break;
+  }
+  say(error ? error.message : 'কাগজ জমা হয়েছে। অনুমোদনের অপেক্ষা করুন।');
 };
 
 $('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
