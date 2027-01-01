@@ -167,6 +167,15 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
 .aside button{position:relative}.aside button[data-n]::after{content:attr(data-n);position:absolute;top:2px;right:8px;background:#e11d48;color:#fff;border-radius:10px;padding:0 6px;font-size:11px}
 [data-view=admin] button.tool{background:#fff;color:#4c1dd9;border:1px solid #ddd6fe}
 [data-view=admin] #todo button{text-align:left;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+#site{padding:0;background:none;box-shadow:none;max-width:640px}
+#pv{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:140px;justify-content:center;padding:18px;border-radius:18px;background:#eadcff center/cover;color:#32108f;overflow-wrap:anywhere}
+#pv small{background:#fff;border-radius:20px;padding:2px 10px;font-size:12px}#pv b{font-size:22px;line-height:1.3}#pv em{font-style:normal;font-weight:700;color:#b91c1c}
+#site label{display:block;font-size:13px;font-weight:700;color:#454064;margin-top:10px}
+#site label input{background:#f8f7fd;border:1px solid #e4e0f5;font-weight:400}
+#site label.drop{position:relative;text-align:center;border:2px dashed #c4b5fd;border-radius:14px;background:#faf9ff;padding:18px}
+#site .drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.drop:focus-within{outline:2px solid #7c5cf0}.drop span{display:block;font-size:30px}.drop b,.drop small{display:block;overflow-wrap:anywhere}
+[data-view=admin] #site>button{width:100%;padding:15px;font-size:16px;border:0;box-shadow:0 8px 20px #4c1dd944}
 </style>
 </head>
 <body>
@@ -253,11 +262,13 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
     <section data-pane="ord"><h2>অর্ডার</h2><input id="oFind" type="search" placeholder="পণ্য বা ক্রেতার নাম"><button type="button" class="tool" id="oCsv">⬇️ অর্ডার রিপোর্ট (CSV)</button><div id="ordTabs"></div><select id="ordFilter"><option value="">সব অবস্থা</option><option value="pending">অপেক্ষমাণ</option><option value="countered">পাল্টা প্রস্তাব</option><option value="accepted">নিশ্চিত</option><option value="rejected">বাতিল</option></select><ul id="aOrders"></ul></section>
     <section data-pane="prod"><h2>পণ্য</h2><input id="pFind" type="search" placeholder="পণ্য খুঁজুন"><ul id="aProducts"></ul></section>
     <section data-pane="ppl"><h2>অনুমোদনের অপেক্ষায়</h2><ul id="users"></ul><h2>সব ব্যবহারকারী</h2><input id="uFind" type="search" placeholder="নাম, দোকান বা ফোন"><select id="uRole"><option value="">সবাই</option><option value="seller">বিক্রেতা</option><option value="buyer">ক্রেতা</option></select><button type="button" class="tool" id="uCsv">⬇️ ব্যবহারকারী তালিকা (CSV)</button><ul id="aUsers"></ul><h2>অভিযোগ</h2><ul id="complaints"></ul></section>
-    <section data-pane="web"><h2>ব্যানার ও ওয়েবসাইট</h2><form id="site" class="card"><h3>ব্যানার ও তথ্য বদলান</h3>
-      <label>ব্যানারের ছবি<input id="banner" type="file" accept="image/jpeg,image/png,image/webp"></label>
-      <input name="title" placeholder="ব্যানারের শিরোনাম"><input name="subtitle" placeholder="ছোট লেখা">
-      <input name="offer" placeholder="অফারের লেখা"><input name="contact" placeholder="ফোন, ঠিকানা">
-      <button>সংরক্ষণ</button></form></section>
+    <section data-pane="web"><h2>ব্যানার ও ওয়েবসাইট</h2><form id="site">
+      <div id="pv"><small>লাইভ প্রিভিউ</small><b id="pvT"></b><span id="pvS"></span><em id="pvO"></em></div>
+      <div class="card"><h3>ব্যানার</h3>
+      <label class="drop"><input id="banner" type="file" accept="image/jpeg,image/png,image/webp"><span>🖼️</span><b id="fname">ব্যানারের ছবি বাছাই করুন</b><small>JPG, PNG বা WEBP</small></label>
+      <label>শিরোনাম<input name="title" placeholder="যেমন: সেরা টাইলস, সেরা দামে"></label><label>ছোট লেখা<input name="subtitle" placeholder="শিরোনামের নিচে যা দেখাবে"></label></div>
+      <div class="card"><h3>অফার ও যোগাযোগ</h3><label>অফারের লেখা<input name="offer" placeholder="খালি রাখলে অফার বক্স দেখাবে না"></label><label>ফোন ও ঠিকানা<input name="contact" placeholder="যেমন: 01XXXXXXXXX, ঢাকা"></label></div>
+      <button>পরিবর্তন সংরক্ষণ করুন</button></form></section>
   </div>
   <nav>
     <button type="button" data-tab="home" data-icon="🏠">হোম</button>
@@ -628,10 +639,27 @@ db && db.auth.onAuthStateChange(ev => {
   if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { tab('profile'); say('নিচে নতুন পাসওয়ার্ড দিন।'); }, 1000);
 });
 
+let bannerUrl = '';
+function preview() {
+  const v = k => $('site').elements[k].value.trim();
+  $('pvT').textContent = v('title') || $('hTitle').textContent;
+  $('pvS').textContent = v('subtitle') || $('hSub').textContent;
+  $('pvO').textContent = v('offer');
+  $('pv').style.backgroundImage = bannerUrl ? 'linear-gradient(90deg,#f1e9fff2 40%,#f1e9ff33),url("' + bannerUrl + '")' : '';
+}
+$('site').oninput = preview;
+$('banner').onchange = () => {
+  const f = $('banner').files[0];
+  $('fname').textContent = f ? f.name : 'ব্যানারের ছবি বাছাই করুন';
+  if (f) bannerUrl = URL.createObjectURL(f);
+  preview();
+};
 async function site() {
   const { data: c } = await db.from('settings').select().eq('id', 1).maybeSingle();
   if (!c) return;
   ['title','subtitle','offer','contact'].forEach(k => $('site').elements[k].value = c[k] || '');
+  bannerUrl = c.banner ? db.storage.from('banners').getPublicUrl(c.banner).data.publicUrl : '';
+  preview();
   if (c.title) $('hTitle').textContent = c.title;
   if (c.subtitle) $('hSub').textContent = c.subtitle;
   if (c.banner) $('hero').style.backgroundImage = 'linear-gradient(90deg,#f1e9fff2 40%,#f1e9ff33),url("' + db.storage.from('banners').getPublicUrl(c.banner).data.publicUrl + '")';
