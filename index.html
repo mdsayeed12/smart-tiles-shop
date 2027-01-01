@@ -182,20 +182,29 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
 <header><span class="logo"></span><div>স্মার্ট <b>টাইলস</b> শপ<small>অনলাইন বাজার</small></div></header>
 <main>
 <p id="msg" role="status"></p>
-<form id="auth">
+<form id="auth" class="pauth"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol><symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol><symbol id="ic-role" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></symbol><symbol id="ic-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol><symbol id="ic-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></symbol><symbol id="ic-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="ic-city" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-4 7 4v12M9 21v-5h6v5M9 12h.01M15 12h.01"/></symbol><symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol><symbol id="ic-wheat" viewBox="0 0 24 24"><path d="M12 21V8"/><path d="M12 12c-3 0-4-2-4-5 3 0 4 2 4 5zM12 12c3 0 4-2 4-5-3 0-4 2-4 5zM12 17c-3 0-4-2-4-5 3 0 4 2 4 5zM12 17c3 0 4-2 4-5-3 0-4 2-4 5z"/></symbol><symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol></defs></svg>
+  <div class="pbrand"><div class="plogo">🧱</div><div><b>স্মার্ট টাইলস শপ</b><small>অনলাইন বাজার</small></div></div>
   <h2 id="heading">লগইন</h2>
-  <input id="email" type="email" placeholder="ইমেইল" required>
-  <input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" minlength="8" required>
-  <fieldset id="extra" hidden disabled style="border:0;padding:0;margin:0">
-    <select id="role"><option value="buyer">আমি ক্রেতা</option><option value="seller">আমি বিক্রেতা</option></select>
-    <input id="full_name" placeholder="আপনার নাম" required>
-    <input id="phone" type="tel" placeholder="মোবাইল নম্বর" required>
-    <input id="shop_name" placeholder="দোকানের নাম" required>
-    <input id="district" placeholder="জেলা" required>
+  <p class="psub" id="asub">আপনার অ্যাকাউন্টে প্রবেশ করুন</p>
+  <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-mail"/></svg></i><input id="email" type="email" placeholder="ইমেইল" required></label>
+  <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-lock"/></svg></i><input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" minlength="8" required></label>
+  <fieldset id="extra" hidden disabled class="pextra">
+    <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-role"/></svg></i><select id="role" data-title="আপনি কে?"><option value="buyer">আমি ক্রেতা</option><option value="seller">আমি বিক্রেতা</option></select></label>
+    <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-user"/></svg></i><input id="full_name" placeholder="আপনার নাম" required></label>
+    <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-phone"/></svg></i><input id="phone" type="tel" placeholder="মোবাইল নম্বর" required></label>
+    <div class="psec">ঠিকানা</div>
+    <div class="pgrid">
+      <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-map"/></svg></i><select id="division" data-title="বিভাগ বাছুন" required><option value="">বিভাগ বাছুন</option><option value="ঢাকা">ঢাকা</option><option value="চট্টগ্রাম">চট্টগ্রাম</option><option value="রাজশাহী">রাজশাহী</option><option value="খুলনা">খুলনা</option><option value="বরিশাল">বরিশাল</option><option value="সিলেট">সিলেট</option><option value="রংপুর">রংপুর</option><option value="ময়মনসিংহ">ময়মনসিংহ</option></select></label>
+      <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-pin"/></svg></i><input id="district" placeholder="জেলা" required></label>
+      <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-city"/></svg></i><input id="upazila" placeholder="উপজেলা" required></label>
+      <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-shield"/></svg></i><input id="thana" placeholder="থানা" required></label>
+      <label class="pf"><i><svg viewBox="0 0 24 24"><use href="#ic-wheat"/></svg></i><input id="village" placeholder="গ্রামের নাম" required></label>
+    </div>
+    <label class="pf pta"><i><svg viewBox="0 0 24 24"><use href="#ic-home"/></svg></i><textarea id="addr" rows="2" placeholder="বাড়ি, রাস্তা, ওয়ার্ড" required></textarea></label>
   </fieldset>
   <button id="go">লগইন করুন</button>
   <button type="button" class="alt" id="switch">নতুন অ্যাকাউন্ট খুলুন</button>
-<button type="button" class="alt" id="forgot">পাসওয়ার্ড ভুলে গেছেন?</button>
+  <button type="button" class="alt" id="forgot">পাসওয়ার্ড ভুলে গেছেন?</button>
 </form>
 <section id="home" hidden>
   <div data-view="home">
@@ -254,7 +263,7 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   </div>
   <form id="edit"><h3>প্রোফাইল বদলান</h3>
     <input name="full_name" placeholder="নাম" required><input name="phone" placeholder="ফোন" required>
-    <input name="shop_name" placeholder="দোকানের নাম" required><input name="district" placeholder="জেলা" required>
+    <select name="division" data-title="বিভাগ বাছুন" required><option value="">বিভাগ বাছুন</option><option value="ঢাকা">ঢাকা</option><option value="চট্টগ্রাম">চট্টগ্রাম</option><option value="রাজশাহী">রাজশাহী</option><option value="খুলনা">খুলনা</option><option value="বরিশাল">বরিশাল</option><option value="সিলেট">সিলেট</option><option value="রংপুর">রংপুর</option><option value="ময়মনসিংহ">ময়মনসিংহ</option></select><input name="district" placeholder="জেলা" required><input name="upazila" placeholder="উপজেলা" required><input name="thana" placeholder="থানা" required><input name="village" placeholder="গ্রামের নাম" required><textarea name="address" rows="2" placeholder="বাড়ি, রাস্তা, ওয়ার্ড" required></textarea>
     <button>সংরক্ষণ</button></form>
   <input id="newpass" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)">
   <button type="button" id="setpass">পাসওয়ার্ড বদলান</button>
@@ -340,6 +349,7 @@ $('switch').onclick = () => {
   $('heading').textContent = signup ? 'নতুন অ্যাকাউন্ট' : 'লগইন';
   $('go').textContent = signup ? 'অ্যাকাউন্ট খুলুন' : 'লগইন করুন';
   $('switch').textContent = signup ? 'আগের অ্যাকাউন্টে লগইন' : 'নতুন অ্যাকাউন্ট খুলুন';
+  $('asub').textContent = signup ? 'নতুন অ্যাকাউন্ট খুলে শুরু করুন' : 'আপনার অ্যাকাউন্টে প্রবেশ করুন';
 };
 
 $('auth').onsubmit = async e => {
@@ -348,7 +358,8 @@ $('auth').onsubmit = async e => {
   const cred = { email: $('email').value, password: $('password').value };
   if (signup) {
     const data = {};
-    ['role','full_name','phone','shop_name','district'].forEach(k => data[k] = $(k).value.trim());
+    ['role','full_name','phone','division','district','upazila','thana','village'].forEach(k => data[k] = $(k).value.trim());
+    data.address = $('addr').value.trim();
     const r = await db.auth.signUp({ ...cred, options: { data, emailRedirectTo: location.href.split('#')[0] } });
     if (r.error) return say(r.error.message);
     if (!r.data.session) return say('ইমেইলে পাঠানো লিংকে চাপ দিন, তারপর লগইন করুন।');
@@ -366,7 +377,7 @@ async function show() {
   if (error) return say(error.message);
   if (!p) {
     const m = user.user_metadata;
-    const row = { id: user.id, role: m.role, full_name: m.full_name, phone: m.phone, shop_name: m.shop_name, district: m.district };
+    const row = { id: user.id, role: m.role, full_name: m.full_name, phone: m.phone, division: m.division, district: m.district, upazila: m.upazila, thana: m.thana, village: m.village, address: m.address };
     const r = await db.from('profiles').insert(row).select().single();
     if (r.error) return say(r.error.message);
     p = r.data;
@@ -481,7 +492,7 @@ async function show() {
   }));
   const waiting = o.data.filter(x => (x.seller_id === user.id && x.status === 'pending') || (x.buyer_id === user.id && x.status === 'countered')).length;
   document.querySelector('[data-tab=orders]').textContent = 'অর্ডার' + (waiting ? ' (' + waiting + ')' : '');
-  ['full_name','phone','shop_name','district'].forEach(k => $('edit').elements[k].value = p[k]);
+  ['full_name','phone','division','district','upazila','thana','village','address'].forEach(k => $('edit').elements[k].value = p[k]);
   const n = await db.from('notices').select().order('id', { ascending: false }).limit(3);
   $('notices').replaceChildren(...(n.data || []).map(x => el('li', '📢 ' + x.body)));
   await admin();
@@ -1701,7 +1712,7 @@ $('balBtn').onclick = () => wallet.open();
 view.prepend(top, $('state'), $('verify'), $('upload'),
   mk('button', { type: 'button', className: 'cus', onclick: () => { push(); tab('orders'); } }, ...head('bag', 'আমার অর্ডার', 'অর্ডার দেখুন ও অবস্থা জানুন')),
   $('balBtn'),
-  row('user', 'আমার প্রোফাইল', 'নাম, ফোন, দোকান ও জেলা', 'My Profile', $('edit')),
+  row('user', 'আমার প্রোফাইল', 'নাম, ফোন ও ঠিকানা', 'My Profile', $('edit')),
   wish, wallet,
   row('pin', 'আমার ঠিকানা', 'অর্ডারের সময় এই ঠিকানা বসে যাবে', 'My Address', address, keep),
   support,
@@ -1710,7 +1721,7 @@ view.prepend(top, $('state'), $('verify'), $('upload'),
   $('out'));
 view.append(...pages);
 const pgOf = en => pages.find(p => p.dataset.k === en).querySelector('.pgBody');
-[['full_name', '👤 নাম'], ['phone', '📞 ফোন'], ['shop_name', '🏪 দোকানের নাম'], ['district', '📍 জেলা']].forEach(([n, t]) => {
+[['full_name', '👤 নাম'], ['phone', '📞 ফোন'], ['division', '🗺️ বিভাগ'], ['district', '📍 জেলা'], ['upazila', '🏘️ উপজেলা'], ['thana', '🏛️ থানা'], ['village', '🌾 গ্রামের নাম'], ['address', '🏠 ঠিকানা']].forEach(([n, t]) => {
   const f = $('edit').elements[n], l = mk('label', { textContent: t }); f.before(l); l.append(f);
 });
 const emblem = (en, mark, title, sub) => pgOf(en).prepend(mk('div', { className: 'emblem' }, mk('i', { className: 'ring', textContent: mark }), mk('h3', { textContent: title }), mk('small', { textContent: sub })));
@@ -1786,7 +1797,7 @@ async function fill() {
   phone.className = place.className = 'ic';
   phone.innerHTML = svg('phone'); phone.append(p.phone || 'দেওয়া নেই');
   place.innerHTML = svg('pin'); place.append(p.district || 'দেওয়া নেই');
-  ['full_name', 'phone', 'shop_name', 'district'].forEach(k => { const f = $('edit').elements[k]; if (!f.value) f.value = p[k] || ''; });
+  ['full_name', 'phone', 'division', 'district', 'upazila', 'thana', 'village', 'address'].forEach(k => { const f = $('edit').elements[k]; if (!f.value) f.value = p[k] || ''; });
   showPic(load('pic', ''));
   address.value = load('address', '');
   notice.checked = load('notice', true);
@@ -2115,5 +2126,155 @@ body main #cPane #aPoints p button{width:auto;margin:0 0 0 10px;padding:7px 14px
 #rateBox p{margin:8px 0;padding:11px 14px;border-radius:14px;border:1px solid #e4dcfb;border-left:5px solid #6d28f5;font-weight:700}
 #rateBox button{width:100%;padding:13px;border:0;border-radius:16px;background:#4c1dd9;color:#fff;font-weight:700}
 </style>
+<style>
+body:has(#auth:not([hidden])){background:radial-gradient(circle at 0% 0%,#c4b5fd66,transparent 45%),radial-gradient(circle at 100% 100%,#fcd34d55,transparent 40%),linear-gradient(170deg,#efeaff,#f8f6ff 55%,#fff7e6)}
+main:has(#auth:not([hidden])){padding:22px 16px 48px}
+@keyframes pRise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+form.pauth{position:relative;max-width:430px;margin:8px auto 0;padding:30px 22px 26px;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffffcc;border-top:5px solid #ffd76a;border-radius:28px;box-shadow:0 34px 60px -24px #2a0b8f55,0 0 0 1px #e4dcfb;animation:pRise .55s cubic-bezier(.2,.8,.2,1) both}
+.pbrand{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.plogo{flex:0 0 auto;width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#8b5cf6,#22087a);border:2px solid #ffd76a;font-size:26px;box-shadow:0 10px 20px -6px #2a0b8f88}
+.pbrand b{display:block;font-size:19px;color:#22087a;line-height:1.25}
+.pbrand small{color:#7a6fae;font-size:13px}
+form.pauth #heading{margin:4px 0 0;font-size:28px;color:#130a3d;line-height:1.2}
+.psub{margin:-8px 0 6px;color:#6b5fa8;font-size:15px}
+.pf{position:relative;display:flex;align-items:center;gap:10px;margin:0;padding:0 14px;background:#f7f5ff;border:1.5px solid #e4dcfb;border-radius:18px;transition:border-color .2s,box-shadow .2s,background .2s}
+.pf:focus-within{border-color:#7c3aed;background:#fff;box-shadow:0 0 0 4px #7c3aed1f}
+.pf i{flex:0 0 auto;width:24px;text-align:center;font-style:normal;font-size:17px}
+form.pauth .pf input,form.pauth .pf select,form.pauth .pf textarea,#edit .pf input{flex:1;min-width:0;width:auto;margin:0;padding:15px 0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:0;color:#17113a;font:16px 'Hind Siliguri',sans-serif}
+form.pauth .pf select{cursor:pointer}
+form.pauth .pf.pta{align-items:flex-start}
+form.pauth .pf.pta i{margin-top:16px}
+form.pauth .pf textarea{resize:none;min-height:48px}
+.pextra{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:12px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pgrid .pf{padding:0 10px;gap:7px}
+.pgrid .pf i{width:20px;font-size:15px}
+.psec{display:flex;align-items:center;gap:10px;margin:8px 2px -2px;font-size:15px;font-weight:700;color:#2a0b8f}
+.psec::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffd76a,transparent)}
+form.pauth button{width:100%;margin:0;padding:15px;border-radius:18px;font-size:17px;font-weight:700;transition:transform .15s,box-shadow .2s}
+form.pauth button:active{transform:scale(.98)}
+form.pauth #go{color:#fff;background:linear-gradient(135deg,#7c3aed,#22087a);border:1.5px solid #ffd76a;box-shadow:0 16px 28px -12px #4c1dd9b0}
+form.pauth #go:hover{box-shadow:0 20px 32px -12px #4c1dd9cc}
+form.pauth .alt{background:#fff;color:#4c1dd9;border:1.5px solid #ddd6fe;box-shadow:0 6px 14px -8px #4c1dd970}
+form.pauth #forgot{background:none;border:0;box-shadow:none;color:#6b5fa8;font-weight:400;font-size:15px;padding:8px}
+@media (max-width:360px){.pgrid{grid-template-columns:1fr}}
+</style>
+<style>
+form.pauth .pf i{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;margin:0;border-radius:12px;background:linear-gradient(145deg,#a78bfa,#6d28f5 55%,#2a0b8f);box-shadow:inset 0 1px 0 #ffffff66,0 8px 16px -6px #4c1dd9aa;font-size:0;transition:box-shadow .25s,transform .25s}
+form.pauth .pf i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+form.pauth .pf:focus-within i{box-shadow:inset 0 1px 0 #ffffff66,0 0 0 3px #ffd76a88,0 8px 16px -6px #4c1dd9aa;transform:scale(1.04)}
+form.pauth .pgrid .pf i{width:28px;height:28px;border-radius:10px}
+form.pauth .pgrid .pf i svg{width:15px;height:15px}
+form.pauth .pf.pta i{margin-top:10px}
+form.pauth .pf{min-height:56px;padding:0 14px 0 10px;gap:11px}
+form.pauth .pgrid .pf{padding:0 8px 0 6px;gap:7px;min-height:52px}
+form.pauth .pf select option{color:#17113a}
+</style>
+<style>
+/* প্রিমিয়াম সিলেক্ট পিকার */
+.vh{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;left:24px;top:50%}
+.ptrig{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:7px 0;padding:14px 16px;border:1.5px solid #d9d2f5;border-radius:16px;background:#fff;color:#17113a;font:16px 'Hind Siliguri',sans-serif;text-align:left;box-shadow:none}
+.ptrig.ph{color:#9a93b8}
+.ptrig::after{content:"";flex:0 0 auto;width:9px;height:9px;border-right:2.5px solid #7c3aed;border-bottom:2.5px solid #7c3aed;transform:translateY(-3px) rotate(45deg);margin-right:4px}
+form.pauth .pf .ptrig{flex:1;min-width:0;margin:0;padding:15px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+form.pauth .pf .ptrig.ph{color:#9a93b8}
+.psheet{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.psheet[hidden]{display:none!important}
+.pbackdrop{position:absolute;inset:0;background:linear-gradient(180deg,#1a0a4a99,#0a0330dd);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:pFade .25s ease both}
+@keyframes pFade{from{opacity:0}to{opacity:1}}
+@keyframes pUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.pcard{position:relative;width:100%;max-width:500px;max-height:76vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#ffffff,#f6f3ff);border-radius:32px 32px 0 0;border-top:5px solid #ffd76a;box-shadow:0 -24px 60px #0a0330aa;padding-bottom:env(safe-area-inset-bottom);animation:pUp .38s cubic-bezier(.2,.8,.2,1) both}
+.pcard::before{content:"";display:block;width:44px;height:5px;border-radius:5px;background:#d9d2f5;margin:10px auto 0}
+.phead{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 12px}
+.ptitle{font-size:21px;font-weight:700;color:#130a3d;display:flex;align-items:center;gap:10px}
+.ptitle::before{content:"";width:6px;height:24px;border-radius:4px;background:linear-gradient(#ffd76a,#f59e0b)}
+.psheet .pclose{display:grid;place-items:center;width:38px;height:38px;margin:0;padding:0;border-radius:50%;border:1.5px solid #e4dcfb;background:#fff;color:#4c1dd9;font-size:15px;font-weight:700;box-shadow:0 6px 12px -8px #4c1dd9aa}
+.plist{overflow-y:auto;padding:4px 16px 26px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.psheet .popt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:16px 18px;border-radius:20px;background:#fff;border:1.5px solid #e4dcfb;color:#17113a;font:500 17px 'Hind Siliguri',sans-serif;text-align:left;box-shadow:0 8px 16px -12px #2a0b8f88;animation:pIn .35s ease both}
+.psheet .popt .ck{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:10px;border:2px solid #d4c9f7;color:transparent;font-size:15px;font-weight:700;transition:all .2s}
+.psheet .popt[aria-selected=true]{background:linear-gradient(135deg,#7c3aed 0%,#22087a 100%);color:#fff;border-color:#ffd76a;font-weight:700;box-shadow:0 14px 26px -12px #4c1dd9cc}
+.psheet .popt[aria-selected=true] .ck{background:#ffd76a;border-color:#ffd76a;color:#22087a}
+.psheet .popt:active{transform:scale(.985)}
+</style>
+<script>
+(() => {
+  // নেটিভ সিলেক্টের বদলে প্রিমিয়াম বটম-শিট পিকার
+  const sels = [...document.querySelectorAll('form.pauth select, #edit select')];
+  const sheet = document.createElement('div');
+  sheet.className = 'psheet'; sheet.hidden = true;
+  sheet.innerHTML = '<div class="pbackdrop"></div><div class="pcard" role="dialog" aria-modal="true"><div class="phead"><span class="ptitle"></span><button type="button" class="pclose" aria-label="বন্ধ করুন">✕</button></div><div class="plist"></div></div>';
+  document.body.append(sheet);
+  const list = sheet.querySelector('.plist');
+  let cur = null;
+  const close = () => { sheet.hidden = true; cur = null; };
+  sheet.querySelector('.pbackdrop').onclick = close;
+  sheet.querySelector('.pclose').onclick = close;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
+
+  const triggers = new Map();
+  const shown = sel => sel.selectedOptions[0] && sel.value ? sel.selectedOptions[0].textContent : null;
+  const ph = sel => sel.options[0]?.textContent || 'বাছুন';
+  const paint = sel => {
+    const t = triggers.get(sel); if (!t) return;
+    const txt = shown(sel);
+    t.querySelector('span').textContent = txt || ph(sel);
+    t.classList.toggle('ph', !txt);
+  };
+
+  const open = sel => {
+    cur = sel;
+    sheet.querySelector('.ptitle').textContent = sel.dataset.title || ph(sel);
+    const opts = [...sel.options].filter(o => o.value !== '');
+    list.replaceChildren(...opts.map((o, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'popt';
+      b.setAttribute('aria-selected', String(o.value === sel.value));
+      b.style.animationDelay = (i * 0.04) + 's';
+      const s = document.createElement('span'); s.textContent = o.textContent;
+      const c = document.createElement('span'); c.className = 'ck'; c.textContent = '✓';
+      b.append(s, c);
+      b.onclick = () => {
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        paint(sel); close();
+      };
+      return b;
+    }));
+    sheet.hidden = false;
+    list.scrollTop = 0;
+  };
+
+  sels.forEach(sel => {
+    sel.classList.add('vh');
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    const holder = sel.parentElement;
+    if (holder.tagName === 'LABEL') {
+      // label ছিল, এখন div যাতে ক্লিক শুধু আমাদের বাটনে যায়
+      const div = document.createElement('div');
+      div.className = holder.className;
+      holder.replaceWith(div);
+      [...holder.childNodes].forEach(n => div.append(n));
+    }
+    const t = document.createElement('button');
+    t.type = 'button';
+    t.className = 'ptrig';
+    t.append(Object.assign(document.createElement('span'), {}));
+    t.onclick = () => open(sel);
+    sel.after(t);
+    triggers.set(sel, t);
+    paint(sel);
+  });
+
+  // প্রোগ্রাম থেকে মান বদলালে (প্রোফাইল লোড) টেক্সট মেলাতে
+  setInterval(() => sels.forEach(paint), 400);
+
+  // সাবমিটে ভ্যালিডেশন মেসেজের জন্য ফোকাস: বাটনে ফোকাস দিই
+  sels.forEach(sel => sel.addEventListener('invalid', e => {
+    e.preventDefault(); triggers.get(sel)?.focus(); triggers.get(sel)?.click();
+  }));
+})();
+</script>
 </body>
 </html>
