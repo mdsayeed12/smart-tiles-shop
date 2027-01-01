@@ -615,20 +615,22 @@ function holdStep(li, x, seller, holds) {
 const WD = { pending: 'অপেক্ষমাণ', paid: 'টাকা পাঠানো হয়েছে', rejected: 'বাতিল, পয়েন্ট ফেরত' };
 async function withdrawBox(parent, bal) {
   const r = await db.from('withdrawals').select().order('id', { ascending: false }).limit(5);
-  if (r.error) return parent.append(el('p', 'উইথড্র এখনো চালু হয়নি।'));
   const { data: { user } } = await db.auth.getUser();
   const k = await db.from('wallet_txns').select('amount').eq('seller_id', user.id).eq('kind', 'bonus');
-  if (k.error) return parent.append(el('p', 'উইথড্র এখনো চালু হয়নি।'));
-  const locked = k.data.reduce((a, x) => a + Number(x.amount), 0), can = Math.max(0, bal - locked);
-  parent.append(el('p', 'তোলা যাবে: ' + can.toLocaleString('bn-BD') + ' পয়েন্ট। বোনাস ' + locked.toLocaleString('bn-BD') + ' পয়েন্ট শুধু অর্ডারে ব্যবহার হবে।'));
+  const err = r.error || k.error || (bal === null ? { message: 'পয়েন্টের হিসাব পাওয়া যায়নি' } : null);
+  const locked = (k.data || []).reduce((a, x) => a + Number(x.amount), 0), can = err ? 0 : Math.max(0, bal - locked);
+  const info = el('p', err ? 'ব্যালেন্স লোড হয়নি: ' + err.message : 'তোলা যাবে: ' + can.toLocaleString('bn-BD') + ' পয়েন্ট। বোনাস ' + locked.toLocaleString('bn-BD') + ' পয়েন্ট শুধু অর্ডারে ব্যবহার হবে।');
+  info.className = err ? '' : 'balCard';
+  parent.replaceChildren(info);
   const amt = input('কত পয়েন্ট তুলবেন'), num = Object.assign(el('input', ''), { type: 'tel', placeholder: 'আপনার বিকাশ/নগদ নম্বর' });
-  const quick = chips([...[100, 500, 1000].filter(n => n <= can).map(n => [n.toLocaleString('bn-BD'), n]), ...(can > 0 ? [['সব', can]] : [])], v => amt.value = v);
+  const quick = chips([...[100, 500, 1000, 5000].filter(n => err || n <= can).map(n => [n.toLocaleString('bn-BD'), n]), ...(can > 0 ? [['সব', can]] : [])], v => amt.value = v);
   const how = chips(WAYS.slice(0, 2));
   parent.append(el('h3', 'পয়েন্ট সিলেক্ট করুন'), quick, amt, el('h3', 'কোথায় টাকা নেবেন?'), how, num, btn('উইথড্র অনুরোধ পাঠান', () => {
     const v = Number(amt.value);
+    if (err) return say('ব্যালেন্স লোড না হলে অনুরোধ পাঠানো যাবে না।');
     if (!(v > 0) || v > can || !how.value || !num.value.trim()) return say('পয়েন্ট, মাধ্যম ও নম্বর দিন।');
     act(db.rpc('request_withdraw', { p_amount: v, p_method: how.value, p_number: num.value }), 'অনুরোধ অ্যাডমিনের কাছে গেছে।');
-  }, 'go'), ...r.data.map(w => el('p', taka(w.amount) + ' (' + w.method + '): ' + WD[w.status])));
+  }, 'go'), ...(r.data || []).map(w => el('p', taka(w.amount) + ' (' + w.method + '): ' + WD[w.status])));
 }
 async function adminWithdraws(sellers) {
   const r = await db.from('withdrawals').select().eq('status', 'pending').order('id');
@@ -701,13 +703,13 @@ async function depositBox(parent, uid) {
   const [c, r] = await Promise.all([
     db.from('app_config').select('deposit_number').eq('id', 1).maybeSingle(),
     db.from('deposits').select().eq('seller_id', uid).order('id', { ascending: false }).limit(5)]);
-  if (c.error || r.error) return parent.replaceChildren(el('p', 'ডিপোজিট লোড হয়নি: ' + (c.error || r.error).message));
+  const err = c.error || r.error;
   const no = c.data?.deposit_number, key = 'sts:dep:' + uid;
   let d = {};
   try { d = JSON.parse(sessionStorage.getItem(key)) || {}; } catch {}
   const keep = () => { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch {} };
   const form = el('div', '');
-  const history = r.data.map(x => el('p', taka(x.amount) + ' (' + x.trx + '): ' + ({ pending: 'অপেক্ষমাণ', paid: 'পয়েন্ট যোগ হয়েছে', rejected: 'বাতিল' })[x.status]));
+  const history = (r.data || []).map(x => el('p', taka(x.amount) + ' (' + x.trx + '): ' + ({ pending: 'অপেক্ষমাণ', paid: 'পয়েন্ট যোগ হয়েছে', rejected: 'বাতিল' })[x.status]));
   const draw = () => {
     if (!d.ok) {
       const amt = Object.assign(input('অথবা নিজে পয়েন্ট লিখুন'), { value: d.amt || '' });
@@ -742,7 +744,7 @@ async function depositBox(parent, uid) {
     }
   };
   draw();
-  parent.replaceChildren(form, ...history);
+  parent.replaceChildren(...(err ? [el('p', 'ডিপোজিট লোড হয়নি: ' + err.message)] : []), form, ...history);
 }
 async function adminDeposits(sellers, number) {
   const r = await db.from('deposits').select().eq('status', 'pending').order('id');
@@ -766,7 +768,7 @@ async function sellerPoints(uid) {
   if (t.error || w.error) {
     panel('myPoints', $('pay')).replaceChildren(el('b', 'পয়েন্টের হিসাব লোড হয়নি'), el('p', (w.error || t.error).message));
     $('depBox').replaceChildren(); await depositBox($('depBox'), uid);
-    $('wdBox').replaceChildren(el('p', 'আগে পয়েন্টের হিসাব লোড হতে হবে।'));
+    await withdrawBox($('wdBox'), null);
     return;
   }
   const bal = w.data.reduce((a, x) => a + Number(x.amount), 0);
@@ -1870,7 +1872,7 @@ body main [data-view=profile] .pg .pgBody button:not(.cus,.pm,.acc,.heart,.dange
 [data-view=profile] .pg[data-k="Notifications"] .pgBody input[type=checkbox]{appearance:none;width:52px;height:30px;border-radius:20px;background:radial-gradient(circle at 15px 15px,#fff 11px,#c9c3de 12px);margin-right:10px}
 [data-view=profile] .pg[data-k="Notifications"] .pgBody input[type=checkbox]:checked{background:radial-gradient(circle at 37px 15px,#fff 11px,#5b21d6 12px)}
 [data-k=Deposit] .mf h3{padding:8px 14px;border-radius:14px;background:linear-gradient(90deg,#e4d9ff,#fff)}
-[data-k=Withdraw] .mf>p:first-child{text-align:center;font-weight:700;background:linear-gradient(135deg,#22087a,#6d28f5);color:#ffd76a;border:2px solid #ffd76a}
+[data-k=Withdraw] .mf>p.balCard{text-align:center;font-weight:700;background:linear-gradient(135deg,#22087a,#6d28f5);color:#ffd76a;border:2px solid #ffd76a}
 </style>
 <button type="button" id="rulesBtn" class="cus"><i>📜</i><span>নিয়ম<small>ক্রেতা ও বিক্রেতার নিয়ম</small></span></button>
 <dialog id="rules">
