@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>স্মার্ট টাইলস শপ</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f7f7;color:#152222;font-family:'Hind Siliguri',sans-serif}
+header{background:#0f5c5c repeating-linear-gradient(90deg,transparent 0 47px,#ffffff22 47px 48px);color:#fff;padding:20px;font-size:22px;font-weight:700}
+main{max-width:420px;margin:auto;padding:20px}
+input,select,button{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;border:1px solid #b8c6c6;border-radius:8px;font:16px 'Hind Siliguri',sans-serif}
+button{background:#0f5c5c;color:#fff;font-weight:700}
+button.alt{background:#fff;color:#0f5c5c}
+[hidden]{display:none!important}
+#home{padding-bottom:80px}
+.hero{background:#0f5c5c;color:#fff;border-radius:14px;padding:22px;font-size:18px}
+.chips{display:flex;gap:8px;overflow-x:auto}
+.chips button{width:auto;white-space:nowrap;background:#fff;color:#0f5c5c}
+.chips button.on,nav button.on{background:#0f5c5c;color:#fff}
+ul{list-style:none;padding:0}
+li{background:#fff;border:1px solid #dde5e5;border-radius:12px;padding:12px;margin:12px 0}
+li img{height:200px;object-fit:cover}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;background:#fff;border-top:1px solid #dde5e5;padding:0 6px}
+nav button{background:#fff;color:#0f5c5c;border:0;padding:12px 4px}
+header{position:sticky;top:0;z-index:2;box-shadow:0 2px 10px #0003}
+main{max-width:720px;padding:14px}
+.hero{background:linear-gradient(135deg,#0f5c5c,#178080);padding:28px 22px}
+#search{border-radius:30px;padding:14px 20px;background:#fff}
+.chips button{border-radius:30px;padding:8px 16px}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#list li{margin:0;padding:8px;font-weight:700;font-size:15px;align-self:start;overflow-wrap:anywhere;box-shadow:0 2px 8px #0000000f}
+#list li:has(> details[open]),#list li:not([data-cat]){grid-column:1/-1}
+#list li img{height:auto;aspect-ratio:1}
+#list details{font-weight:400;margin-top:6px}
+summary{color:#0f5c5c;padding:6px 0}
+nav{box-shadow:0 -2px 10px #0000001a;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border-radius:10px;font-size:14px}
+body{background:#eef1f1}
+header{background:#0f5c5c;padding:14px 16px}
+.hero{padding:16px;border-radius:12px}
+.chips{justify-content:space-between;background:#fff;border-radius:12px;padding:8px}
+.chips button{border:0;background:none;color:#152222;padding:4px;font-size:13px;flex:1;margin:0}
+.chips button::before,nav button::before{content:attr(data-icon);display:block;font-size:24px;line-height:1.4}
+.chips button.on{background:#dcefee;color:#0f5c5c;border-radius:10px}
+#list li{padding:0 0 8px;overflow:hidden;border:0}
+#list li[data-cat]>b{display:block;font-size:19px;color:#0f5c5c;padding:6px 10px 0}
+#list li[data-cat]>span,#list li[data-cat]>small{display:block;padding:0 10px}
+#list small{font-weight:400;color:#667}
+#list li img{border-radius:0}
+#list details{padding:0 10px}
+nav button,nav button.on{background:#fff;color:#667;padding:6px 2px;margin:0;font-size:13px}
+nav button.on{color:#0f5c5c}
+#sellTab::before{background:#f59e0b;color:#fff;border-radius:50%;width:38px;height:38px;margin:auto;font-size:18px;line-height:38px}
+</style>
+</head>
+<body>
+<header>স্মার্ট টাইলস শপ</header>
+<main>
+<p id="msg" role="status"></p>
+<form id="auth">
+  <h2 id="heading">লগইন</h2>
+  <input id="email" type="email" placeholder="ইমেইল" required>
+  <input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" minlength="8" required>
+  <fieldset id="extra" hidden disabled style="border:0;padding:0;margin:0">
+    <select id="role"><option value="buyer">আমি ক্রেতা</option><option value="seller">আমি বিক্রেতা</option></select>
+    <input id="full_name" placeholder="আপনার নাম" required>
+    <input id="phone" type="tel" placeholder="মোবাইল নম্বর" required>
+    <input id="shop_name" placeholder="দোকানের নাম" required>
+    <input id="district" placeholder="জেলা" required>
+  </fieldset>
+  <button id="go">লগইন করুন</button>
+  <button type="button" class="alt" id="switch">নতুন অ্যাকাউন্ট খুলুন</button>
+<button type="button" class="alt" id="forgot">পাসওয়ার্ড ভুলে গেছেন?</button>
+</form>
+<section id="home" hidden>
+  <div data-view="home">
+    <ul id="notices"></ul>
+    <div class="hero"><b>টাইলসের পাইকারি বাজার</b><br>ছবি দেখুন, দর দিন, সরাসরি কিনুন</div>
+    <input id="search" type="search" placeholder="নাম, কোড বা কোম্পানি দিয়ে খুঁজুন">
+    <div class="chips"><button type="button" data-cat="সব" data-icon="🔲">সব</button><button type="button" data-cat="ফ্লোর" data-icon="🟫">ফ্লোর</button><button type="button" data-cat="ওয়াল" data-icon="🧱">ওয়াল</button><button type="button" data-cat="আউটডোর" data-icon="🌳">আউটডোর</button><button type="button" data-cat="মোজাইক" data-icon="💠">মোজাইক</button></div>
+    <ul id="list"></ul>
+  </div>
+  <div data-view="orders" hidden>
+  <h3>প্রস্তাব ও অর্ডার</h3>
+  <ul id="offers"></ul>
+  </div>
+  <div data-view="sell" hidden>
+  <form id="add" hidden>
+    <h3>নতুন টাইলস যোগ করুন</h3>
+    <input name="title" placeholder="টাইলসের নাম" required>
+    <select name="category"><option>ফ্লোর</option><option>ওয়াল</option><option>আউটডোর</option><option>মোজাইক</option></select>
+    <label>টাইলসের ছবি (৫ MB পর্যন্ত)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <input name="code" placeholder="কোড নম্বর" required>
+    <input name="company" placeholder="কোম্পানির নাম" required>
+    <input name="size" placeholder="সাইজ (যেমন ২৪×২৪ ইঞ্চি)" required>
+    <input name="max_order" type="number" min="1" placeholder="সর্বোচ্চ অর্ডার (বর্গফুট)" required>
+    <input name="price" type="number" min="0.01" step="0.01" placeholder="প্রতি বর্গফুটের দাম (টাকা)" required>
+    <input name="min_order" type="number" min="1" placeholder="ন্যূনতম অর্ডার (বর্গফুট)" required>
+    <input name="stock" type="number" min="0" placeholder="স্টক (বর্গফুট)" required>
+    <button>যোগ করুন</button>
+  </form>
+  </div>
+  <div data-view="profile" hidden>
+  <h2 id="hello"></h2>
+  <p id="state"></p>
+  <button id="verify">ভেরিফাই করুন</button>
+  <div id="upload" hidden>
+    <label>ট্রেড লাইসেন্স (ছবি বা PDF, ৫ MB পর্যন্ত)<input id="file" type="file" accept="image/jpeg,image/png,application/pdf"></label>
+    <button id="send">আপলোড করুন</button>
+  </div>
+  <form id="pay" hidden>
+    <h3>আমার পেমেন্ট নম্বর</h3>
+    <input name="bkash" placeholder="বিকাশ নম্বর">
+    <input name="nagad" placeholder="নগদ নম্বর">
+    <input name="bank" placeholder="ব্যাংক অ্যাকাউন্ট">
+    <button>সংরক্ষণ করুন</button>
+  </form>
+  <form id="edit"><h3>প্রোফাইল বদলান</h3>
+    <input name="full_name" placeholder="নাম" required><input name="phone" placeholder="ফোন" required>
+    <input name="shop_name" placeholder="দোকানের নাম" required><input name="district" placeholder="জেলা" required>
+    <button>সংরক্ষণ</button></form>
+  <input id="newpass" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)">
+  <button type="button" id="setpass">পাসওয়ার্ড বদলান</button>
+  <button class="alt" id="out">লগআউট</button>
+  </div>
+  <div data-view="admin" hidden>
+    <h3>অনুমোদনের অপেক্ষায়</h3><ul id="users"></ul>
+    <h3>অভিযোগ</h3><ul id="complaints"></ul>
+    <h3>নতুন নোটিশ</h3><input id="noticeText" placeholder="নোটিশ লিখুন"><button type="button" id="noticeSend">প্রকাশ করুন</button>
+  </div>
+  <nav>
+    <button type="button" data-tab="home" data-icon="🏠">হোম</button>
+    <button type="button" data-tab="orders" data-icon="📦">অর্ডার</button>
+    <button type="button" data-tab="sell" data-icon="➕" id="sellTab" hidden>বিক্রি করুন</button>
+    <button type="button" data-tab="profile" data-icon="👤">প্রোফাইল</button>
+    <button type="button" data-tab="admin" data-icon="🛡️" id="adminTab" hidden>অ্যাডমিন</button>
+  </nav>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_ = 'https://qbjueeeoxzvmupmpyqdv.supabase.co';
+const KEY = 'sb_publishable_vJG9A7n_bvNGcrqZfqDGsQ_4B2CU_nR';
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const input = hint => Object.assign(document.createElement('input'), { type: 'number', min: '1', placeholder: hint });
+const btn = (text, fn, cls) => Object.assign(el('button', text), { type: 'button', onclick: fn, className: cls || '' });
+async function act(request, done) {
+  const { error } = await request;
+  if (error) return say(error.message);
+  await show();
+  say(done);
+  scrollTo(0, 0);
+}
+let db, signup = false;
+try { db = supabase.createClient(URL_, KEY); } catch (e) { say('আগে কোডে Publishable key বসান।'); }
+
+$('switch').onclick = () => {
+  signup = !signup;
+  $('extra').hidden = $('extra').disabled = !signup;
+  $('heading').textContent = signup ? 'নতুন অ্যাকাউন্ট' : 'লগইন';
+  $('go').textContent = signup ? 'অ্যাকাউন্ট খুলুন' : 'লগইন করুন';
+  $('switch').textContent = signup ? 'আগের অ্যাকাউন্টে লগইন' : 'নতুন অ্যাকাউন্ট খুলুন';
+};
+
+$('auth').onsubmit = async e => {
+  e.preventDefault();
+  say('অপেক্ষা করুন...');
+  const cred = { email: $('email').value, password: $('password').value };
+  if (signup) {
+    const data = {};
+    ['role','full_name','phone','shop_name','district'].forEach(k => data[k] = $(k).value.trim());
+    const r = await db.auth.signUp({ ...cred, options: { data, emailRedirectTo: location.href.split('#')[0] } });
+    if (r.error) return say(r.error.message);
+    if (!r.data.session) return say('ইমেইলে পাঠানো লিংকে চাপ দিন, তারপর লগইন করুন।');
+  } else {
+    const r = await db.auth.signInWithPassword(cred);
+    if (r.error) return say(r.error.message);
+  }
+  show();
+};
+
+async function show() {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return;
+  let { data: p, error } = await db.from('profiles').select().eq('id', user.id).maybeSingle();
+  if (error) return say(error.message);
+  if (!p) {
+    const m = user.user_metadata;
+    const row = { id: user.id, role: m.role, full_name: m.full_name, phone: m.phone, shop_name: m.shop_name, district: m.district };
+    const r = await db.from('profiles').insert(row).select().single();
+    if (r.error) return say(r.error.message);
+    p = r.data;
+  }
+  say('');
+  $('auth').hidden = true;
+  $('home').hidden = false;
+  $('hello').textContent = 'স্বাগতম, ' + p.full_name;
+  $('state').textContent = p.status === 'approved' ? 'আপনার অ্যাকাউন্ট অনুমোদিত।'
+    : p.status === 'rejected' ? 'আপনার আবেদন বাতিল হয়েছে।' : 'অর্ডার করতে বা টাইলস বিক্রি করতে ভেরিফাই করুন।';
+  $('verify').hidden = p.status === 'approved';
+  $('upload').hidden = true;
+  $('sellTab').hidden = $('add').hidden = !(p.role === 'seller' && p.status === 'approved');
+  const t = await db.from('products').select().order('created_at', { ascending: false });
+  if (t.error) return say(t.error.message);
+  const mine = p.status === 'approved';
+  $('list').replaceChildren(...t.data.map(x => {
+    const li = el('li', '');
+    li.append(el('b', '৳ ' + x.price), el('span', x.title), el('small', (x.company || '') + ' ' + (x.size || '')), el('p', 'ন্যূনতম ' + x.min_order + ' · স্টক ' + x.stock + ' বর্গফুট'));
+    li.dataset.cat = x.category;
+    li.dataset.text = [x.title, x.code, x.company].join(' ').toLowerCase();
+    const more = el('details', ''), info = el('p', '');
+    more.append(el('summary', 'বিক্রেতার তথ্য'), info);
+    more.ontoggle = async () => { const r = await db.rpc('shop_info', { s: x.seller_id }); info.textContent = r.data || 'তথ্য পাওয়া যায়নি'; };
+    li.append(more);
+    if (x.seller_id === user.id) {
+      const price = input('নতুন দাম'), stock = input('নতুন স্টক');
+      price.value = x.price; price.step = 'any'; stock.value = x.stock; stock.min = 0;
+      li.append(price, stock,
+        btn('আপডেট করুন', () => act(db.from('products').update({ price: price.value, stock: stock.value }).eq('id', x.id), 'আপডেট হয়েছে।')),
+        btn('মুছে ফেলুন', async () => {
+          const r = await db.from('products').delete().eq('id', x.id);
+          if (r.error) return say('প্রস্তাব থাকা টাইলস মোছা যায় না, স্টক ০ করুন।');
+          await show(); say('মুছে ফেলা হয়েছে।');
+        }, 'alt'));
+    }
+    if (x.code) li.append(el('p', 'কোড: ' + x.code + ' · কোম্পানি: ' + x.company + ' · সাইজ: ' + x.size + ' · সর্বোচ্চ: ' + x.max_order + ' বর্গফুট'));
+    if (x.image_path) li.prepend(Object.assign(document.createElement('img'), {
+      src: db.storage.from('tiles').getPublicUrl(x.image_path).data.publicUrl, alt: x.title, style: 'display:block;width:100%;border-radius:8px'
+    }));
+    if (mine && p.role === 'buyer') {
+      const qty = input('পরিমাণ'), price = input('আপনার দর (টাকা)');
+      li.append(qty, price, btn('প্রস্তাব পাঠান', () =>
+        act(db.from('offers').insert({ product_id: x.id, qty: qty.value, price: price.value }), 'প্রস্তাব পাঠানো হয়েছে।')));
+    }
+    return li;
+  }));
+  document.querySelectorAll('#list li').forEach(li => {
+    const box = el('details', '');
+    box.append(el('summary', 'বিস্তারিত ও অপশন'), ...li.querySelectorAll(':scope > p, :scope > input, :scope > button, :scope > details'));
+    li.append(box);
+  });
+  filter();
+  if (!t.data.length) $('list').append(el('li', 'এখনো কোনো টাইলস যোগ হয়নি।'));
+
+  $('pay').hidden = !(mine && p.role === 'seller');
+  if (!$('pay').hidden) {
+    const r = await db.from('payment_info').select().eq('seller_id', user.id).maybeSingle();
+    if (r.data) ['bkash','nagad','bank'].forEach(k => $('pay').elements[k].value = r.data[k] || '');
+  }
+
+  const o = await db.from('offers').select('*, products(title)').order('created_at', { ascending: false });
+  if (o.error) return say(o.error.message);
+  const names = { pending: 'অপেক্ষমাণ', countered: 'পাল্টা প্রস্তাব', accepted: 'অর্ডার নিশ্চিত', rejected: 'বাতিল' };
+  const items = await Promise.all(o.data.map(async x => {
+    const li = el('li', x.products.title + ' · ' + x.qty + ' · দর ' + x.price +
+      (x.counter_price ? ' · পাল্টা দর ' + x.counter_price : '') + ' · ' + names[x.status]);
+    const reply = (action, value) => act(db.rpc('respond_offer', { p_id: x.id, p_action: action, p_price: value }), 'সম্পন্ন হয়েছে।');
+    const seller = x.seller_id === user.id;
+    if (mine && ((seller && x.status === 'pending') || (!seller && x.status === 'countered'))) {
+      li.append(btn('গ্রহণ করুন', () => reply('accepted')), btn('বাতিল করুন', () => reply('rejected'), 'alt'));
+      if (seller) {
+        const c = input('পাল্টা দর');
+        li.append(c, btn('পাল্টা প্রস্তাব দিন', () => reply('countered', c.value), 'alt'));
+      }
+    }
+    if (!seller && x.status === 'accepted') {
+      const r = await db.from('payment_info').select().eq('seller_id', x.seller_id).maybeSingle();
+      const n = r.data;
+      li.append(el('p', n ? 'বিকাশ: ' + (n.bkash || '—') + ' | নগদ: ' + (n.nagad || '—') + ' | ব্যাংক: ' + (n.bank || '—') : 'বিক্রেতা এখনো নম্বর দেননি।'));
+    }
+    if (x.status === 'accepted') {
+      const stars = input('রেটিং ১-৫'), note = Object.assign(input('মন্তব্য বা অভিযোগ'), { type: 'text' });
+      stars.max = 5;
+      li.append(stars, note,
+        btn('রেটিং দিন', () => act(db.from('reviews').insert({ offer_id: x.id, stars: stars.value, comment: note.value }), 'রেটিং জমা হয়েছে।')),
+        btn('অভিযোগ করুন', () => act(db.from('complaints').insert({ offer_id: x.id, message: note.value }), 'অভিযোগ জমা হয়েছে।'), 'alt'));
+    }
+    return li;
+  }));
+  const waiting = o.data.filter(x => (x.seller_id === user.id && x.status === 'pending') || (x.buyer_id === user.id && x.status === 'countered')).length;
+  document.querySelector('[data-tab=orders]').textContent = 'অর্ডার' + (waiting ? ' (' + waiting + ')' : '');
+  ['full_name','phone','shop_name','district'].forEach(k => $('edit').elements[k].value = p[k]);
+  const n = await db.from('notices').select().order('id', { ascending: false }).limit(3);
+  $('notices').replaceChildren(...(n.data || []).map(x => el('li', '📢 ' + x.body)));
+  await admin();
+  $('offers').replaceChildren(...(items.length ? items : [el('li', 'কোনো প্রস্তাব নেই।')]));
+}
+
+$('add').onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target;
+  const row = Object.fromEntries(new FormData(form));
+  const f = $('photo').files[0];
+  say('আপলোড হচ্ছে...');
+  const { data: { user } } = await db.auth.getUser();
+  row.image_path = user.id + '/' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
+  const up = await db.storage.from('tiles').upload(row.image_path, f);
+  if (up.error) return say(up.error.message);
+  const { error } = await db.from('products').insert(row);
+  if (error) return say(error.message);
+  form.reset();
+  await show();
+  say('টাইলস যোগ হয়েছে।');
+};
+
+$('pay').onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(new FormData(e.target));
+  const { data: { user } } = await db.auth.getUser();
+  act(db.from('payment_info').upsert({ seller_id: user.id, ...row }), 'নম্বর সংরক্ষণ হয়েছে।');
+};
+
+let cat = 'সব';
+const all = q => document.querySelectorAll(q);
+function filter() {
+  const q = $('search').value.trim().toLowerCase();
+  all('#list li[data-cat]').forEach(li => li.hidden = !(li.dataset.text.includes(q) && (cat === 'সব' || li.dataset.cat === cat)));
+  all('.chips button').forEach(b => b.classList.toggle('on', b.dataset.cat === cat));
+}
+function tab(name) {
+  all('[data-view]').forEach(v => v.hidden = v.dataset.view !== name);
+  all('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  say('');
+  scrollTo(0, 0);
+}
+$('search').oninput = filter;
+all('.chips button').forEach(b => b.onclick = () => { cat = b.dataset.cat; filter(); });
+all('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+tab('home');
+
+async function admin() {
+  const a = await db.rpc('is_admin');
+  $('adminTab').hidden = !a.data;
+  if (!a.data) return;
+  const u = await db.from('profiles').select().eq('status', 'pending');
+  $('users').replaceChildren(...(u.data || []).map(x => {
+    const li = el('li', x.full_name + ' · ' + x.shop_name + ' · ' + x.role + ' · ' + x.phone);
+    const set = v => act(db.rpc('set_status', { u: x.id, v }), 'সম্পন্ন হয়েছে।');
+    li.append(btn('লাইসেন্স দেখুন', async () => {
+      const files = (await db.storage.from('licenses').list(x.id)).data || [];
+      if (!files.length) return alert('লাইসেন্স জমা দেয়নি।');
+      for (const f of files) {
+        const r = await db.storage.from('licenses').createSignedUrl(x.id + '/' + f.name, 300);
+        if (r.data) li.append(Object.assign(el('a', 'ফাইল খুলুন '), { href: r.data.signedUrl, target: '_blank' }));
+      }
+    }, 'alt'), btn('অনুমোদন', () => set('approved')), btn('বাতিল', () => set('rejected'), 'alt'));
+    return li;
+  }));
+  const c = await db.from('complaints').select().order('id', { ascending: false });
+  $('complaints').replaceChildren(...(c.data || []).map(x => el('li', 'অর্ডার ' + x.offer_id + ': ' + x.message)));
+}
+$('noticeSend').onclick = () => act(db.from('notices').insert({ body: $('noticeText').value }), 'প্রকাশ হয়েছে।');
+$('edit').onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(new FormData(e.target));
+  const { data: { user } } = await db.auth.getUser();
+  act(db.from('profiles').update(row).eq('id', user.id), 'প্রোফাইল বদলেছে।');
+};
+$('setpass').onclick = async () => {
+  const { error } = await db.auth.updateUser({ password: $('newpass').value });
+  say(error ? error.message : 'পাসওয়ার্ড বদলেছে।');
+};
+$('forgot').onclick = async () => {
+  if (!$('email').value) return say('আগে ইমেইল লিখুন।');
+  const { error } = await db.auth.resetPasswordForEmail($('email').value, { redirectTo: location.href.split('#')[0] });
+  say(error ? error.message : 'ইমেইলে রিসেট লিংক পাঠানো হয়েছে।');
+};
+db && db.auth.onAuthStateChange(ev => {
+  if (ev === 'PASSWORD_RECOVERY') setTimeout(() => { tab('profile'); say('নিচে নতুন পাসওয়ার্ড দিন।'); }, 1000);
+});
+
+$('verify').onclick = () => { $('upload').hidden = false; };
+
+$('send').onclick = async () => {
+  const f = $('file').files[0];
+  if (!f) return say('আগে ফাইল বাছাই করুন।');
+  say('আপলোড হচ্ছে...');
+  const { data: { user } } = await db.auth.getUser();
+  const path = user.id + '/' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
+  const { error } = await db.storage.from('licenses').upload(path, f);
+  say(error ? error.message : 'লাইসেন্স জমা হয়েছে। অনুমোদনের অপেক্ষা করুন।');
+};
+
+$('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
+if (db) show();
+</script>
+</body>
+</html>
