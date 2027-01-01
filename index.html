@@ -45,13 +45,27 @@ button.alt{background:#fff;color:#0f5c5c}
     <h3>নতুন টাইলস যোগ করুন</h3>
     <input name="title" placeholder="টাইলসের নাম" required>
     <select name="category"><option>ফ্লোর</option><option>ওয়াল</option><option>আউটডোর</option><option>মোজাইক</option></select>
-    <input name="price" type="number" min="0.01" step="0.01" placeholder="দাম (টাকা)" required>
-    <input name="min_order" type="number" min="1" placeholder="ন্যূনতম অর্ডার" required>
-    <input name="stock" type="number" min="0" placeholder="স্টক" required>
+    <label>টাইলসের ছবি (৫ MB পর্যন্ত)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <input name="code" placeholder="কোড নম্বর" required>
+    <input name="company" placeholder="কোম্পানির নাম" required>
+    <input name="size" placeholder="সাইজ (যেমন ২৪×২৪ ইঞ্চি)" required>
+    <input name="max_order" type="number" min="1" placeholder="সর্বোচ্চ অর্ডার (বর্গফুট)" required>
+    <input name="price" type="number" min="0.01" step="0.01" placeholder="প্রতি বর্গফুটের দাম (টাকা)" required>
+    <input name="min_order" type="number" min="1" placeholder="ন্যূনতম অর্ডার (বর্গফুট)" required>
+    <input name="stock" type="number" min="0" placeholder="স্টক (বর্গফুট)" required>
     <button>যোগ করুন</button>
   </form>
   <h3>টাইলস</h3>
   <ul id="list"></ul>
+  <h3>প্রস্তাব ও অর্ডার</h3>
+  <ul id="offers"></ul>
+  <form id="pay" hidden>
+    <h3>আমার পেমেন্ট নম্বর</h3>
+    <input name="bkash" placeholder="বিকাশ নম্বর">
+    <input name="nagad" placeholder="নগদ নম্বর">
+    <input name="bank" placeholder="ব্যাংক অ্যাকাউন্ট">
+    <button>সংরক্ষণ করুন</button>
+  </form>
   <button class="alt" id="out">লগআউট</button>
 </section>
 </main>
@@ -61,6 +75,16 @@ const URL_ = 'https://qbjueeeoxzvmupmpyqdv.supabase.co';
 const KEY = 'sb_publishable_vJG9A7n_bvNGcrqZfqDGsQ_4B2CU_nR';
 const $ = id => document.getElementById(id);
 const say = t => $('msg').textContent = t;
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const input = hint => Object.assign(document.createElement('input'), { type: 'number', min: '1', placeholder: hint });
+const btn = (text, fn, cls) => Object.assign(el('button', text), { type: 'button', onclick: fn, className: cls || '' });
+async function act(request, done) {
+  const { error } = await request;
+  if (error) return say(error.message);
+  await show();
+  say(done);
+  scrollTo(0, 0);
+}
 let db, signup = false;
 try { db = supabase.createClient(URL_, KEY); } catch (e) { say('আগে কোডে Publishable key বসান।'); }
 
@@ -112,22 +136,75 @@ async function show() {
   $('add').hidden = !(p.role === 'seller' && p.status === 'approved');
   const t = await db.from('products').select().order('created_at', { ascending: false });
   if (t.error) return say(t.error.message);
-  $('list').replaceChildren(...(t.data.length ? t.data.map(x => x.title + ' — ' + x.price + ' টাকা') : ['এখনো কোনো টাইলস যোগ হয়নি।']).map(text => {
-    const li = document.createElement('li');
-    li.textContent = text;
+  const mine = p.status === 'approved';
+  $('list').replaceChildren(...t.data.map(x => {
+    const li = el('li', x.title + ' — ' + x.price + ' টাকা (ন্যূনতম ' + x.min_order + ', স্টক ' + x.stock + ')');
+    if (x.code) li.append(el('p', 'কোড: ' + x.code + ' · কোম্পানি: ' + x.company + ' · সাইজ: ' + x.size + ' · সর্বোচ্চ: ' + x.max_order + ' বর্গফুট'));
+    if (x.image_path) li.prepend(Object.assign(document.createElement('img'), {
+      src: db.storage.from('tiles').getPublicUrl(x.image_path).data.publicUrl, alt: x.title, style: 'display:block;width:100%;border-radius:8px'
+    }));
+    if (mine && p.role === 'buyer') {
+      const qty = input('পরিমাণ'), price = input('আপনার দর (টাকা)');
+      li.append(qty, price, btn('প্রস্তাব পাঠান', () =>
+        act(db.from('offers').insert({ product_id: x.id, qty: qty.value, price: price.value }), 'প্রস্তাব পাঠানো হয়েছে।')));
+    }
     return li;
   }));
+  if (!t.data.length) $('list').append(el('li', 'এখনো কোনো টাইলস যোগ হয়নি।'));
+
+  $('pay').hidden = !(mine && p.role === 'seller');
+  if (!$('pay').hidden) {
+    const r = await db.from('payment_info').select().eq('seller_id', user.id).maybeSingle();
+    if (r.data) ['bkash','nagad','bank'].forEach(k => $('pay').elements[k].value = r.data[k] || '');
+  }
+
+  const o = await db.from('offers').select('*, products(title)').order('created_at', { ascending: false });
+  if (o.error) return say(o.error.message);
+  const names = { pending: 'অপেক্ষমাণ', countered: 'পাল্টা প্রস্তাব', accepted: 'অর্ডার নিশ্চিত', rejected: 'বাতিল' };
+  const items = await Promise.all(o.data.map(async x => {
+    const li = el('li', x.products.title + ' · ' + x.qty + ' · দর ' + x.price +
+      (x.counter_price ? ' · পাল্টা দর ' + x.counter_price : '') + ' · ' + names[x.status]);
+    const reply = (action, value) => act(db.rpc('respond_offer', { p_id: x.id, p_action: action, p_price: value }), 'সম্পন্ন হয়েছে।');
+    const seller = x.seller_id === user.id;
+    if (mine && ((seller && x.status === 'pending') || (!seller && x.status === 'countered'))) {
+      li.append(btn('গ্রহণ করুন', () => reply('accepted')), btn('বাতিল করুন', () => reply('rejected'), 'alt'));
+      if (seller) {
+        const c = input('পাল্টা দর');
+        li.append(c, btn('পাল্টা প্রস্তাব দিন', () => reply('countered', c.value), 'alt'));
+      }
+    }
+    if (!seller && x.status === 'accepted') {
+      const r = await db.from('payment_info').select().eq('seller_id', x.seller_id).maybeSingle();
+      const n = r.data;
+      li.append(el('p', n ? 'বিকাশ: ' + (n.bkash || '—') + ' | নগদ: ' + (n.nagad || '—') + ' | ব্যাংক: ' + (n.bank || '—') : 'বিক্রেতা এখনো নম্বর দেননি।'));
+    }
+    return li;
+  }));
+  $('offers').replaceChildren(...(items.length ? items : [el('li', 'কোনো প্রস্তাব নেই।')]));
 }
 
 $('add').onsubmit = async e => {
   e.preventDefault();
   const form = e.target;
   const row = Object.fromEntries(new FormData(form));
+  const f = $('photo').files[0];
+  say('আপলোড হচ্ছে...');
+  const { data: { user } } = await db.auth.getUser();
+  row.image_path = user.id + '/' + Date.now() + '.' + f.name.split('.').pop().toLowerCase();
+  const up = await db.storage.from('tiles').upload(row.image_path, f);
+  if (up.error) return say(up.error.message);
   const { error } = await db.from('products').insert(row);
   if (error) return say(error.message);
   form.reset();
   await show();
   say('টাইলস যোগ হয়েছে।');
+};
+
+$('pay').onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(new FormData(e.target));
+  const { data: { user } } = await db.auth.getUser();
+  act(db.from('payment_info').upsert({ seller_id: user.id, ...row }), 'নম্বর সংরক্ষণ হয়েছে।');
 };
 
 $('verify').onclick = () => { $('upload').hidden = false; };
