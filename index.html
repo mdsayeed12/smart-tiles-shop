@@ -223,12 +223,27 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
   <ul id="offers"></ul>
   </div>
   <div data-view="sell" hidden>
+  <section id="sdash" class="sdash" hidden>
+    <h3>বিক্রেতা ড্যাশবোর্ড</h3>
+    <div id="sdStats" class="sdStats"></div>
+    <div class="psec">আমার পণ্য ও বিবরণ</div>
+    <div id="sdList" class="sdList"></div>
+  </section>
   <form id="add" hidden>
     <h3>নতুন পণ্য যোগ করুন</h3>
     <input name="title" placeholder="পণ্যের নাম" required>
-    <select name="category"><option>ইলেকট্রনিক্স</option><option>ফার্নিচার</option><option>পোশাক</option><option>যানবাহন</option><option>ঘরের জিনিস</option><option>টাইলস</option><option>অন্যান্য</option></select>
+    <select name="category" data-title="পণ্যের ধরন"><option>ইলেকট্রনিক্স</option><option>ফার্নিচার</option><option>পোশাক</option><option>যানবাহন</option><option>ঘরের জিনিস</option><option>টাইলস</option><option>অন্যান্য</option></select><div class="psec">পণ্য অনুযায়ী দরকারি তালিকা</div><div id="chk" class="chk"></div><input type="hidden" name="checklist">
 <select name="condition" required><option value="">নতুন না পুরাতন?</option><option value="new">নতুন</option><option value="used">পুরাতন</option></select>
-    <label>পণ্যের ছবি (৫ MB পর্যন্ত)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <div class="psec">পণ্যের ছবি</div>
+    <div class="pdrop" id="pdrop">
+      <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+      <div class="pdin">
+        <span class="pdic"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+        <b>পণ্যের ছবি বাছুন</b>
+        <small>JPG, PNG বা WEBP · ৫ MB পর্যন্ত</small>
+      </div>
+      <img id="pprev" alt="" hidden>
+    </div>
     <input name="code" placeholder="কোড নম্বর">
     <input name="company" placeholder="কোম্পানির নাম">
     <input name="size" placeholder="সাইজ বা মডেল (না থাকলে খালি রাখুন)">
@@ -236,6 +251,8 @@ body.adm #msg:not(:empty){position:fixed;left:16px;right:16px;bottom:90px;z-inde
     <input name="price" type="number" min="0.01" step="0.01" placeholder="প্রতিটির (বা প্রতি এককের) দাম, টাকা" required>
     <input name="min_order" value="1" type="number" min="1" placeholder="ন্যূনতম অর্ডার" required>
     <input name="stock" value="1" type="number" min="0" placeholder="স্টক" required>
+    <div class="psec">পণ্যের বিবরণ</div>
+    <textarea name="description" rows="3" placeholder="পণ্য সম্পর্কে লিখুন (অবস্থা, বিশেষ বৈশিষ্ট্য, কী কী আছে)"></textarea>
     <button>যোগ করুন</button>
   </form>
   </div>
@@ -495,6 +512,7 @@ async function show() {
   ['full_name','phone','division','district','upazila','thana','village','address'].forEach(k => $('edit').elements[k].value = p[k]);
   const n = await db.from('notices').select().order('id', { ascending: false }).limit(3);
   $('notices').replaceChildren(...(n.data || []).map(x => el('li', '📢 ' + x.body)));
+  sellerDash(p, user.id);
   await admin();
   await site();
   if (p.role === 'seller') pointAlert(user.id, o.data);
@@ -2200,7 +2218,7 @@ form.pauth .pf .ptrig.ph{color:#9a93b8}
 <script>
 (() => {
   // নেটিভ সিলেক্টের বদলে প্রিমিয়াম বটম-শিট পিকার
-  const sels = [...document.querySelectorAll('form.pauth select, #edit select')];
+  const sels = [...document.querySelectorAll('form.pauth select, #edit select, #add select')];
   const sheet = document.createElement('div');
   sheet.className = 'psheet'; sheet.hidden = true;
   sheet.innerHTML = '<div class="pbackdrop"></div><div class="pcard" role="dialog" aria-modal="true"><div class="phead"><span class="ptitle"></span><button type="button" class="pclose" aria-label="বন্ধ করুন">✕</button></div><div class="plist"></div></div>';
@@ -2275,6 +2293,146 @@ form.pauth .pf .ptrig.ph{color:#9a93b8}
     e.preventDefault(); triggers.get(sel)?.focus(); triggers.get(sel)?.click();
   }));
 })();
+</script>
+<style>
+/* সেলার: পণ্য যোগ, ছবি, তালিকা ও ড্যাশবোর্ড */
+[data-view=sell]{padding-bottom:100px;color:#17113a}
+[data-view=sell] h3{font-size:22px;margin:6px 0 16px;color:#130a3d;display:flex;align-items:center;gap:10px}
+[data-view=sell] h3::before{content:"";width:6px;height:24px;border-radius:4px;background:linear-gradient(#ffd76a,#f59e0b)}
+#add{position:relative;background:linear-gradient(180deg,#ffffff,#f8f6ff);border:1.5px solid #e4dcfb;border-top:5px solid #ffd76a;border-radius:28px;padding:22px 18px 24px;box-shadow:0 26px 50px -24px #2a0b8f55;margin:0 0 18px;display:flex;flex-direction:column;gap:12px}
+#add .psec{margin:10px 2px 0}
+#add input:not([type=checkbox]):not([type=file]),#add select,#add textarea{width:100%;box-sizing:border-box;margin:0;padding:15px 16px;border:1.5px solid #d9d2f5;border-radius:18px;background:#fff;color:#17113a;font:16px 'Hind Siliguri',sans-serif;box-shadow:0 4px 12px -8px #2a0b8f40;outline:0;transition:border-color .2s,box-shadow .2s}
+#add input:focus:not([type=checkbox]),#add textarea:focus{border-color:#7c3aed;box-shadow:0 0 0 4px #7c3aed1f}
+#add textarea,#sdash textarea{resize:vertical;min-height:88px;line-height:1.5}
+#add .ptrig{margin:0;padding:15px 16px;border:1.5px solid #d9d2f5;border-radius:18px;box-shadow:0 4px 12px -8px #2a0b8f40}
+#add>button{width:100%;margin:8px 0 0;padding:17px;border:1.5px solid #ffd76a;border-radius:20px;background:linear-gradient(135deg,#7c3aed,#22087a);color:#fff;font-size:17px;font-weight:700;box-shadow:0 18px 30px -12px #4c1dd9b0;transition:transform .15s}
+#add>button:active{transform:scale(.98)}
+.psec{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:#2a0b8f}
+.psec::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffd76a,transparent)}
+.pdrop{position:relative;display:block;border:2px dashed #b9a6f7;border-radius:24px;background:linear-gradient(160deg,#f7f3ff,#fff7e6);padding:22px 16px;text-align:center;overflow:hidden;transition:border-color .2s,background .2s,transform .2s}
+.pdrop:hover,.pdrop:focus-within{border-color:#7c3aed;background:linear-gradient(160deg,#efe7ff,#fff3d6)}
+.pdrop:active{transform:scale(.99)}
+.pdrop input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0;border:0}
+.pdin{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.pdic{width:56px;height:56px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(145deg,#a78bfa,#6d28f5 55%,#2a0b8f);box-shadow:inset 0 1px 0 #ffffff66,0 12px 22px -8px #4c1dd9aa;margin-bottom:4px}
+.pdic svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pdin b{font-size:17px;color:#22087a}
+.pdin small{color:#7a6fae;font-size:13px}
+#pprev{display:block;width:100%;max-height:230px;object-fit:cover;border-radius:18px;margin-top:12px;box-shadow:0 12px 26px -10px #2a0b8f88}
+.chk{display:flex;flex-direction:column;gap:9px}
+.ci{position:relative;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:18px;background:#fff;border:1.5px solid #e4dcfb;color:#17113a;font-size:15px;line-height:1.4;cursor:pointer;transition:background .2s,border-color .2s}
+.ci input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;margin:0}
+.cb{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;border-radius:9px;border:2px solid #cbbcf5;background:#fff;transition:all .2s}
+.ci input:checked+.cb{background:linear-gradient(135deg,#7c3aed,#22087a);border-color:#ffd76a;box-shadow:0 6px 12px -6px #4c1dd9aa}
+.ci input:checked+.cb::after{content:"";width:7px;height:12px;border-right:2.5px solid #ffd76a;border-bottom:2.5px solid #ffd76a;transform:translateY(-1px) rotate(45deg)}
+.ci:has(input:checked){background:#f5f1ff;border-color:#b9a6f7}
+.ci:has(input:focus-visible){box-shadow:0 0 0 4px #7c3aed22}
+.sdash{display:flex;flex-direction:column;gap:14px;background:linear-gradient(180deg,#ffffff,#f8f6ff);border:1.5px solid #e4dcfb;border-top:5px solid #ffd76a;border-radius:28px;padding:22px 18px;box-shadow:0 26px 50px -24px #2a0b8f55;margin:0 0 18px}
+.sdash h3{font-size:22px;margin:0;color:#130a3d;display:flex;align-items:center;gap:10px}
+.sdash h3::before{content:"";width:6px;height:24px;border-radius:4px;background:linear-gradient(#ffd76a,#f59e0b)}
+.sdStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sdStat{border-radius:20px;padding:14px 10px;color:#fff;display:flex;flex-direction:column;gap:2px;box-shadow:0 14px 24px -12px #2a0b8f99}
+.sdStat b{font-size:24px;line-height:1.1}
+.sdStat small{font-size:12px;opacity:.95}
+.sdStat.c1{background:linear-gradient(145deg,#8b5cf6,#4c1dd9)}
+.sdStat.c2{background:linear-gradient(145deg,#f59e0b,#d97706)}
+.sdStat.c3{background:linear-gradient(145deg,#10b981,#047857)}
+.sdList{display:flex;flex-direction:column;gap:12px}
+.sdItem{background:#fff;border:1.5px solid #ece7ff;border-left:5px solid #6d28f5;border-radius:22px;padding:15px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 20px -14px #2a0b8f66}
+.sdHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sdHead b{color:#22087a;font-size:16px}
+.sdHead span{color:#7a6fae;font-size:13px}
+.sdItem small{color:#6b5fa8;font-size:13px;line-height:1.5}
+.sdItem textarea{width:100%;box-sizing:border-box;padding:13px 14px;border:1.5px solid #d9d2f5;border-radius:16px;background:#fbfaff;color:#17113a;font:15px 'Hind Siliguri',sans-serif}
+.sdItem textarea:focus{outline:0;border-color:#7c3aed;box-shadow:0 0 0 4px #7c3aed1f}
+.sdSave{width:auto!important;align-self:flex-end;margin:0!important;padding:11px 20px!important;border-radius:16px!important;background:linear-gradient(135deg,#7c3aed,#22087a)!important;color:#fff!important;border:0!important;font-weight:700!important;box-shadow:0 12px 20px -10px #4c1dd9aa}
+@media (max-width:360px){.sdStats{grid-template-columns:1fr}}
+</style>
+<script>
+// সেলার: পণ্য অনুযায়ী তালিকা ও ছবির প্রিভিউ
+(() => {
+  const CHK = {
+    'ইলেকট্রনিক্স': ['বক্স আছে', 'চার্জার বা অ্যাডাপ্টার আছে', 'ম্যানুয়াল আছে', 'ওয়ারেন্টি কার্ড আছে', 'চালু অবস্থায় পরীক্ষিত'],
+    'ফার্নিচার': ['সব অংশ আছে', 'কোনো ভাঙা বা ফাটা নেই', 'সমাবেশের নির্দেশনা আছে', 'পরিমাপ জানানো হয়েছে'],
+    'পোশাক': ['সাইজ লেবেল আছে', 'কোনো দাগ বা ছেঁড়া নেই', 'ধোয়া ও ইস্ত্রি করা', 'ব্র্যান্ড ট্যাগ আছে'],
+    'যানবাহন': ['কাগজপত্র আছে', 'চাবি আছে', 'টায়ারের অবস্থা জানানো', 'সার্ভিসের ইতিহাস আছে'],
+    'ঘরের জিনিস': ['কোনো ভাঙা নেই', 'পরিষ্কার করা', 'প্রয়োজনীয় সব অংশ আছে', 'ব্যবহারের বয়স জানানো'],
+    'টাইলস': ['সাইজ উল্লেখ করা', 'ব্যাচ বা ডিজাইন কোড আছে', 'পরিমাণ (বক্স বা বর্গফুট) জানানো', 'প্যাকেট অক্ষত'],
+    'অন্যান্য': ['পণ্যের অবস্থা জানানো', 'প্রয়োজনীয় সব অংশ আছে', 'ব্যবহারের বয়স জানানো']
+  };
+  const form = document.getElementById('add');
+  const sel = form.querySelector('select[name=category]');
+  const box = document.getElementById('chk');
+  const hid = form.querySelector('input[name=checklist]');
+  let last = null;
+  const sync = () => { hid.value = [...box.querySelectorAll('input:checked')].map(i => i.dataset.t).join('، '); };
+  const render = () => {
+    last = sel.value;
+    const items = CHK[sel.value] || ['পণ্যের অবস্থা জানানো', 'প্রয়োজনীয় সব অংশ আছে'];
+    box.replaceChildren(...items.map(t => {
+      const l = document.createElement('label'); l.className = 'ci';
+      const i = document.createElement('input'); i.type = 'checkbox'; i.checked = true; i.defaultChecked = true; i.dataset.t = t;
+      i.onchange = sync;
+      const cb = document.createElement('span'); cb.className = 'cb';
+      const s = document.createElement('span'); s.textContent = t;
+      l.append(i, cb, s); return l;
+    }));
+    sync();
+  };
+  sel.addEventListener('change', render);
+  setInterval(() => { if (sel.value !== last) render(); }, 400);
+  form.addEventListener('reset', () => setTimeout(() => { render(); updPreview(); }, 0));
+  render();
+
+  const ph = document.getElementById('photo');
+  const img = document.getElementById('pprev');
+  const bEl = document.querySelector('#pdrop .pdin b');
+  const sEl = document.querySelector('#pdrop .pdin small');
+  function updPreview() {
+    const f = ph.files[0];
+    if (!f) { img.hidden = true; img.removeAttribute('src'); bEl.textContent = 'পণ্যের ছবি বাছুন'; sEl.textContent = 'JPG, PNG বা WEBP · ৫ MB পর্যন্ত'; return; }
+    img.src = URL.createObjectURL(f); img.hidden = false;
+    bEl.textContent = 'ছবি বাছাই হয়েছে, বদলাতে চাপুন';
+    sEl.textContent = f.name.length > 34 ? f.name.slice(0, 30) + '…' : f.name;
+  }
+  ph.addEventListener('change', updPreview);
+})();
+</script>
+
+<script>
+// বিক্রেতা ড্যাশবোর্ড: পরিসংখ্যান ও প্রতিটি পণ্যের বিবরণ লেখা
+async function sellerDash(p, uid) {
+  const box = document.getElementById('sdash');
+  if (!box) return;
+  box.hidden = !(p.role === 'seller' && p.status === 'approved');
+  if (box.hidden) return;
+  const [pr, of] = await Promise.all([
+    db.from('products').select().eq('seller_id', uid).order('created_at', { ascending: false }),
+    db.from('offers').select('id').eq('seller_id', uid).eq('status', 'pending')]);
+  if (pr.error) return;
+  const list = pr.data || [];
+  const stock = list.reduce((a, x) => a + Number(x.stock || 0), 0);
+  const stat = (n, label, cls) => {
+    const d = document.createElement('div'); d.className = 'sdStat ' + cls;
+    d.append(el('b', String(n)), el('small', label)); return d;
+  };
+  document.getElementById('sdStats').replaceChildren(
+    stat(list.length, 'মোট পণ্য', 'c1'),
+    stat(stock, 'মোট স্টক', 'c2'),
+    stat(of.data?.length || 0, 'অপেক্ষমাণ প্রস্তাব', 'c3'));
+  const wrap = document.getElementById('sdList');
+  if (!list.length) { wrap.replaceChildren(el('p', 'এখনো কোনো পণ্য যোগ করা হয়নি।')); return; }
+  wrap.replaceChildren(...list.map(x => {
+    const card = document.createElement('div'); card.className = 'sdItem';
+    const head = document.createElement('div'); head.className = 'sdHead';
+    head.append(el('b', x.title || 'নাম নেই'), el('span', '৳ ' + x.price + ' · স্টক ' + x.stock));
+    const ta = document.createElement('textarea'); ta.rows = 3; ta.value = x.description || ''; ta.placeholder = 'এই পণ্য সম্পর্কে লিখুন...';
+    card.append(head);
+    if (x.checklist) card.append(el('small', 'তালিকা: ' + x.checklist));
+    card.append(ta, btn('বিবরণ সংরক্ষণ', () => act(db.from('products').update({ description: ta.value.trim() }).eq('id', x.id), 'বিবরণ সংরক্ষণ হয়েছে।'), 'sdSave'));
+    return card;
+  }));
+}
 </script>
 </body>
 </html>
